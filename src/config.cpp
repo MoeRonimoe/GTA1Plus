@@ -8,7 +8,7 @@
 
 Config g_cfg;
 
-static const int kConfigVersion = 30;
+static const int kConfigVersion = 31;
 
 static const char kDefaultIni[] =
     "; GTA1Plus - Settings\r\n"
@@ -16,7 +16,7 @@ static const char kDefaultIni[] =
     "\r\n"
     "[Info]\r\n"
     "; Managed by the mod, please do not change\r\n"
-    "Version=30\r\n"
+    "Version=31\r\n"
     "\r\n"
     "[Language]\r\n"
     "; Text language: auto = same as the game setting, otherwise de, en, fr, it\r\n"
@@ -98,6 +98,9 @@ static const char kDefaultIni[] =
     "; the next level start, marked on the map). The weapon keys climb and descend; touch down slowly, and bailing\r\n"
     "; out high up is fatal. 1 = on, 0 = off\r\n"
     "Helicopter=1\r\n"
+    "; Drive-by as in GTA London 1961: in a car, the fire key shoots your current weapon diagonally forward out of\r\n"
+    "; the window. London 1969 has it hidden behind the player name DRIVEBY, London 1961 always. 1 = on, 0 = off\r\n"
+    "DriveBy=0\r\n"
     "; Extra seconds for every mission countdown (time to reach a place, to steal a car, kill frenzies ...),\r\n"
     "; to make hard levels such as London 1961 easier. 0 = as in the game, up to 300\r\n"
     "ExtraMissionTime=0\r\n"
@@ -268,6 +271,7 @@ namespace
         { L"Gameplay", L"Trams",          Kind::Bool, &g_cfg.trams,          nullptr, nullptr },
         { L"Gameplay", L"Firebomb",       Kind::Bool, &g_cfg.firebomb,       nullptr, nullptr },
         { L"Gameplay", L"Helicopter",     Kind::Bool, &g_cfg.helicopter,     nullptr, nullptr },
+        { L"Gameplay", L"DriveBy",        Kind::Bool, &g_cfg.driveBy,        nullptr, nullptr },
         { L"Gameplay", L"ExtraMissionTime", Kind::Int, &g_cfg.extraMissionTime, nullptr, nullptr },
         { L"Gameplay", L"QuickRetry",     Kind::Bool, &g_cfg.quickRetry,     nullptr, nullptr },
         { L"Gameplay", L"AllCharacters",  Kind::Bool, &g_cfg.allCharacters,  nullptr, nullptr },

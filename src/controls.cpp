@@ -553,6 +553,8 @@ namespace controls
                     const bool pulling = MouseCamera(g_cfg.cameraRangeVehicle, gw, gh);
                     g_lookCursor = pulling || GetTickCount() - g_mouseMoved < 2500;
                 }
+                // Linke Maustaste feuert wie zu Fuß (Fahrzeugwaffe, Drive-by)
+                in.fire |= Key(VK_LBUTTON);
 
                 // Im Fahrzeug wie mit den Pfeiltasten: volle Lenkung, Gas bzw. Bremse/Rückwärts
                 if (!g_cfg.wasdDriving)

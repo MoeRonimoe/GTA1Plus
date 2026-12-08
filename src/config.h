@@ -29,6 +29,7 @@ struct Config
     bool trams          = true;  // Straßenbahnen in San Andreas fahren lassen (das Spiel hat sie abgeschaltet)
     bool firebomb       = true;  // gestrichene Brandbombe: Kisten, Waffenwechsel, Wurf
     bool helicopter     = true;  // gestrichener Hubschrauber: an vier Plätzen je Stadt abgestellt, fliegt
+    bool driveBy        = false; // Drive-by aus GTA London: im Fahrzeug schräg nach vorn schießen
     int  extraMissionTime = 0;   // Sekunden mehr für jeden Countdown einer Mission (0 = wie im Spiel)
     bool quickRetry     = true;  // nach gescheiterter Mission ohne lange Wartezeit neu versuchen
     bool allCharacters  = true;  // Frauen im Hauptmenü auch in nicht-englischen Versionen wählbar

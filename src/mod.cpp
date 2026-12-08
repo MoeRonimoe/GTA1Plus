@@ -87,7 +87,7 @@ namespace
     }
 
     // Debug: <asi>.burn anlegen -> Spielfigur anzünden, <asi>.douse -> löschen (zum Testen im Spiel)
-    std::wstring g_burnRequest, g_douseRequest, g_rumbleRequest, g_firebombRequest, g_heliRequest, g_boomRequest;
+    std::wstring g_burnRequest, g_douseRequest, g_rumbleRequest, g_firebombRequest, g_heliRequest, g_boomRequest, g_driveByRequest;
     DWORD g_debugCheck = 0;
 
     void CheckDebugRequests()
@@ -134,6 +134,12 @@ namespace
             DeleteFileW(g_heliRequest.c_str());
             LOG("Debug: Hubschrauber: Fahrzeug %d (Winkel %d)", gta1::SpawnCar(88, angle), angle);
         }
+        // <asi>.driveby: Schuss aus einer Kopie der Figur wie beim Drive-by
+        if (GetFileAttributesW(g_driveByRequest.c_str()) != INVALID_FILE_ATTRIBUTES)
+        {
+            DeleteFileW(g_driveByRequest.c_str());
+            gta1::DebugDriveByShot();
+        }
         // <asi>.boom: Explosion wie eine Brandbombe; Inhalt "x y" in Blöcken (Boden darunter)
         if (GetFileAttributesW(g_boomRequest.c_str()) != INVALID_FILE_ATTRIBUTES)
         {
@@ -161,6 +167,7 @@ namespace
         gta1::SetTreeCollision(g_cfg.noTreeCollision);   // im Optionsmenü umschaltbar
         gta1::SetSteerAssist(g_cfg.steerAssist);
         gta1::SetTrams(g_cfg.trams);                     // wirkt ab dem nächsten Levelstart
+        gta1::SetDriveBy(g_cfg.driveBy);                 // im Optionsmenü umschaltbar
         firebomb::Tick();
         heli::Tick();
         missiontimers::Tick();
@@ -242,6 +249,7 @@ void ModInit(HMODULE self)
     g_firebombRequest = SiblingPath(self, L".firebomb");
     g_heliRequest = SiblingPath(self, L".heli");
     g_boomRequest = SiblingPath(self, L".boom");
+    g_driveByRequest = SiblingPath(self, L".driveby");
     if (g_cfg.log)
         logx::Open(SiblingPath(self, L".log").c_str());
 
@@ -297,6 +305,8 @@ void ModInit(HMODULE self)
             LOG("Lenkhilfe (Stufe %d): %s", g_cfg.steerAssist, gta1::SetSteerAssist(g_cfg.steerAssist) ? "aktiv" : "für diese Version nicht verfügbar");
         if (g_cfg.trams)
             LOG("Straßenbahnen in San Andreas: %s", gta1::SetTrams(true) ? "aktiv" : "für diese Version nicht verfügbar");
+        if (g_cfg.driveBy)
+            LOG("Drive-by: %s", gta1::SetDriveBy(true) ? "aktiv" : "für diese Version nicht verfügbar");
         firebomb::Init();
         heli::Init();
         if (g_cfg.keepMultiplier)

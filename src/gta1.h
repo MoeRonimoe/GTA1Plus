@@ -135,6 +135,11 @@ namespace gta1
     // Brandbombe: die gestrichene fünfte Waffe (Symbol im Style, Kistentyp 5 ohne Wirkung). Das Spiel selbst kennt
     // nur die Waffen 0 (Faust) bis 4 - Waffe 5 an der Spielfigur bricht es sofort ab -, alles Weitere macht der Mod.
     bool FirebombAvailable();      // 1.0.0.1 und Classics
+    // Drive-by aus GTA London: im Fahrzeug schräg nach vorn aus dem Fenster schießen (Feuertaste, aktuelle Waffe).
+    // London 1969 hat ihn hinter dem Cheat-Namen DRIVEBY, London 1961 immer (dort nicht abschaltbar). Spiel-Thread.
+    bool DriveByAvailable();
+    bool SetDriveBy(bool on);
+    bool DebugDriveByShot();       // Debug: Schuss aus einer Kopie der Figur wie beim Drive-by
     // Kisten: convert darf beim Aufstellen Typ und Menge ändern (x, y wie im Spiel), picked läuft, wenn ein Spieler
     // eine Kiste vom Typ 5 aufhebt (sonst passiert dabei nichts)
     bool HookCrates(void (*convert)(int& type, int& amount, int x, int y), void (*picked)(int player, int amount));

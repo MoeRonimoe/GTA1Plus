@@ -157,6 +157,7 @@ namespace text
         PoiCarMission,
         PoiFrenzy,
         PoiPrize,
+        OptDriveBy,
         Count
     };
 

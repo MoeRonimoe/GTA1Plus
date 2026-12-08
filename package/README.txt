@@ -153,6 +153,9 @@ CAMERA
 GAMEPLAY
   - Health shown as five hearts below the score.
   - Put out fires: when you burn, press jump to roll on the ground.
+  - Drive-by (optional, off by default): as in GTA London 1961, the fire
+    key in a car shoots your weapon diagonally forward out of the driver's
+    window - hold it to keep firing.
     A kill frenzy or mission no longer fails just because you caught fire.
     In the original game burning is certain death.
   - Damage instead of instant death: a pistol or machine gun bullet costs

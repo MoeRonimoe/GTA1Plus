@@ -98,6 +98,14 @@ namespace gta1
         // DEAD_ARRESTED fragt die Lebensenergie eines Skriptobjekts ab (0 = tot, eine brennende Figur zählt als tot):
         // Stelle des Aufrufs und Funktion bzw. ihr Thunk
         uintptr_t DeadArrestedHealthCall = 0, ObjectHealth = 0;
+        // Drive-by aus GTA London: Feuer im Fahrzeug (Paketbit 8, Bit 0x200000 gedrückt) ruft VehicleFire(feuer) auf
+        // (1.0.0.1: 0x465730 aus 0x4654EC). London 1969 hat den Drive-by vor dieser Routine selbst, aber nur mit dem
+        // Cheat-Namen DRIVEBY (Merker DriveByFlag, gesetzt in der Namensprüfung 0x43A6ED); London 1961 immer.
+        // Classics hat die Routine in die Eingabe eingebaut: DriveByInline = "mov edi,ebx / mov byte [esp+10h],0" am Anfang
+        // des Feuer-Zweigs (ebx = Eingabepaket). CarSize: int16 Lage der Fahrertür je Modell, längs und (+2) seitlich
+        // (dort steht die Figur, aus der London schießt)
+        uintptr_t VehicleFire = 0, VehicleFireCall = 0, DriveByFlag = 0, DriveByInline = 0;
+        int       CarSize = 0x24;
         uintptr_t ArrowMainOn = 0, ArrowMain = 0;    // Missionspfeil (ARROW/ARROWCAR/ARROWPED)
         uintptr_t ArrowRedOn = 0, ArrowRed = 0;      // roter Pfeil (RED_ARROW)
 
@@ -324,6 +332,7 @@ namespace gta1
         a.TurretDelete = 0x42E835; a.ObjectDeleteFn = 0x41D380;    // in der Fahrzeugwaffe 0x42D9A0
         a.TargetReached = 0x6575C9;
         a.DeadArrestedHealthCall = 0x487736; a.ObjectHealth = 0x474F20;   // DEAD_ARRESTED 0x487629
+        a.VehicleFire = 0x465730; a.VehicleFireCall = 0x4654EC;
         a.ArrowMainOn = 0x677F0C; a.ArrowMain = 0x678418; a.ArrowRedOn = 0x678400; a.ArrowRed = 0x678DD8;
         a.RenderFrame = 0x42EFE0; a.RenderCall = 0x45D057;
         a.PedFire = 0x4470B0; a.PedFireCall = 0x451AA5;
@@ -438,6 +447,7 @@ namespace gta1
         a.ProcTrigger = 0x736C78;                                                      // Prozess starten 0x451FA3
         a.TargetReached = 0x80CF29;                                                    // SCORE_CHECK -> 0x483620
         a.DeadArrestedHealthCall = 0x461288; a.ObjectHealth = 0x402FC2;                // DEAD_ARRESTED 0x461250
+        a.DriveByFlag = 0x57003C;                                                      // Fahrzeug-Feuer 0x484580
         a.ArrowMainOn = 0x847CF4; a.ArrowMain = 0x848200; a.ArrowRedOn = 0x8481E8; a.ArrowRed = 0x848BC0;
         // Hauptschleife 0x41F390: Eingabe (0x444AC0) und Zeichnen (0x442480) laufen über Thunks
         a.ReadInput = 0x401C12; a.ReadInputCall = 0x41F3A1;
@@ -620,6 +630,7 @@ namespace gta1
         a.ShowMessage = 0x481A40;                                                      // Kiste aufheben 0x46A664
         a.TurretDelete = 0x43010E; a.ObjectDeleteFn = 0x44EB90;
         a.TargetReached = 0x74F149;                                                    // SCORE_CHECK -> 0x463830
+        a.DriveByInline = 0x46400F;                                                    // Eingabe 0x463EC5
         a.DeadArrestedHealthCall = 0x44A74E; a.ObjectHealth = 0x43E870;                // DEAD_ARRESTED 0x44A710
         a.ArrowMainOn = 0x784234; a.ArrowMain = 0x784744; a.ArrowRedOn = 0x78472C; a.ArrowRed = 0x785108;
         a.RenderFrame = 0x430D40; a.RenderCall = 0x41499E;   // Hauptschleife 0x4148xx
@@ -3122,6 +3133,8 @@ namespace gta1
             SyncCar(s_modCar);
     }
 
+    static void DriveByCarTick(const uint8_t* car);
+
     namespace
     {
         void __cdecl CarUpdateHook(uint8_t* car)
@@ -3129,7 +3142,18 @@ namespace gta1
             if (s_modCar >= 0 && car == CarBase(s_modCar))
                 return;   // bewegt der Mod
             reinterpret_cast<void(__cdecl*)(uint8_t*)>(A.CarUpdate)(car);
+            DriveByCarTick(car);
         }
+    }
+
+    // Einmal je Fahrzeug und Spieltakt (Hubschrauber und Drive-by)
+    static bool HookCarUpdate()
+    {
+        static bool s_hooked = false;
+        if (!s_hooked && !Redirect(A.CarUpdateCall, 0xE8, A.CarUpdate, reinterpret_cast<void*>(&CarUpdateHook)))
+            return false;
+        s_hooked = true;
+        return true;
     }
 
     bool ModCarAvailable()
@@ -3139,15 +3163,8 @@ namespace gta1
 
     bool SetModCar(int car)
     {
-        static bool s_hooked = false;
-        if (!ModCarAvailable())
+        if (!ModCarAvailable() || !HookCarUpdate())
             return false;
-        if (!s_hooked)
-        {
-            if (!Redirect(A.CarUpdateCall, 0xE8, A.CarUpdate, reinterpret_cast<void*>(&CarUpdateHook)))
-                return false;
-            s_hooked = true;
-        }
         if (car == s_modCar)
             return true;
         ShowModCar();
@@ -3439,6 +3456,187 @@ namespace gta1
     {
         if (!s_supported || !Redirect(A.DeadArrestedHealthCall, 0xE8, A.ObjectHealth, reinterpret_cast<void*>(&DeadArrestedHealthHook)))
             return false;
+        return true;
+    }
+
+    // ---- Drive-by ----
+    // Nach GTA London (1969: 0x484580, 1961: 0x484E50): eine Kopie der Spielfigur steht an der Fahrertür, schaut
+    // 45 Grad schräg nach vorn und feuert ihre Waffe ab. Munition, Treffer und Punkte laufen dadurch wie bei Schüssen
+    // zu Fuß. Wie in London schießt man auch aus Panzer und Löschfahrzeug, nicht aber aus dem Hubschrauber des Mods.
+    // Richtungen im Spiel: Winkel w zeigt nach (sin w, cos w) - so fliegen Kugeln (0x4249F1) und fahren Autos; die
+    // Seite (cos w, -sin w) ist von der Fahrtrichtung aus links. Die Tür (int16 +0x26 je Modell, längs +0x24) liegt in
+    // den US-Städten links (positiv). London schaut mit Winkel - 0x80 nach vorn rechts, das passt nur zur Tür rechts
+    // (Rechtslenker) - von links ging jeder Schuss quer durch die eigene Motorhaube. Hier schaut die Kopie deshalb
+    // immer von der Tür weg nach außen.
+    // Das Spiel meldet die Feuertaste nur beim Drücken und Loslassen (Paketbit 8); solange sie gehalten ist, feuert
+    // der Mod im Fahrzeug-Update weiter, sobald die Nachladezeit der Waffe (vom Schuss der Kopie) abgelaufen ist.
+    static bool s_driveBy = false, s_driveByFlagSet = false, s_driveByHeld = false;
+    static int s_driveByWait = 0;   // Spieltakte bis zum nächsten Schuss
+    static unsigned s_driveByLevel = 0;
+
+    // Fahrzeug, in dem der lokale Spieler sitzt, sonst -1
+    static int PlayerCar()
+    {
+        const int p = LocalPlayerIndex();
+        if (p < 0 || *reinterpret_cast<const int*>(A.PlayerCtrl + p * L.PlayerStride) != 0)
+            return -1;
+        const int car = *reinterpret_cast<const int*>(A.PlayerObject + p * L.PlayerStride) & 0xFFFF;
+        return car < 400 ? car : -1;
+    }
+
+    static void DriveBy()
+    {
+        uint8_t* ped = PlayerPedStruct();
+        const int car = PlayerCar();
+        if (!ped || car < 0 || car == s_modCar || s_driveByWait > 0)
+            return;
+        const uint8_t* c = CarBase(car);
+        const int32_t weapon = *reinterpret_cast<const int32_t*>(ped + L.PedWeapon);
+        if (weapon < 1 || weapon > 4)
+            return;
+
+        alignas(8) uint8_t copy[512];
+        memcpy(copy, ped, L.PedStride);
+        // Sinus über 1024 Schritte je Umdrehung, 65536 = 1 (wie die Tabellen des Spiels, 1.0.0.1: 0x50E198)
+        const int a = *reinterpret_cast<const int16_t*>(c + A.CarAngle) & 1023;
+        const double r = a * (2 * 3.14159265358979 / 1024);
+        const int32_t s = (int32_t)std::lround(std::sin(r) * 65536), co = (int32_t)std::lround(std::cos(r) * 65536);
+        const int32_t along = *reinterpret_cast<const int16_t*>(c + A.CarSize);
+        const int32_t door = *reinterpret_cast<const int16_t*>(c + A.CarSize + 2);
+        const int32_t side = door >= 0 ? door + 4 : door - 4;   // etwas vor der Tür, London: 2
+        const GtaPos& from = CarGtaPos(car);
+        int32_t* pos = reinterpret_cast<int32_t*>(copy + L.PedPos);
+        pos[0] = from.x + co * side + s * along;
+        pos[1] = from.y - s * side + co * along;
+        pos[2] = from.z;
+        const int look = side >= 0 ? a + 0x80 : a - 0x80;
+        *reinterpret_cast<int16_t*>(copy + L.PedAngleOfs) = static_cast<int16_t>(look & 1023);
+        copy[L.PedHealth] = 100;
+        copy[L.PedCanFire] = 1;
+        *reinterpret_cast<int16_t*>(copy + L.PedFireWait) = 0;
+        reinterpret_cast<void(__cdecl*)(uint8_t*)>(A.PedFire)(copy);
+        s_driveByWait = std::max<int>(1, *reinterpret_cast<const int16_t*>(copy + L.PedFireWait));
+    }
+
+    // Aus dem Fahrzeug-Update, einmal je Spieltakt für das Fahrzeug des Spielers: gehaltene Feuertaste
+    static void DriveByCarTick(const uint8_t* car)
+    {
+        if (!s_driveBy || A.DriveByFlag)
+            return;
+        if (s_driveByLevel != s_levelLoads)
+        {
+            s_driveByLevel = s_levelLoads;   // neuer Level: keine Taste von vorher mitnehmen
+            s_driveByHeld = false;
+            s_driveByWait = 0;
+        }
+        const int own = PlayerCar();
+        if (own < 0 || car != CarBase(own))
+            return;
+        if (s_driveByWait > 0)
+            --s_driveByWait;
+        if (s_driveByHeld)
+            DriveBy();
+    }
+
+    static void __cdecl VehicleFireHook(int fire)
+    {
+        s_driveByHeld = fire != 0;
+        if (fire && s_driveBy)
+            DriveBy();
+        reinterpret_cast<void(__cdecl*)(int)>(A.VehicleFire)(fire);
+    }
+
+    // Debug: dieselbe Kopie zu Fuß, an der Figur, 45 Grad schräg zu ihrer Blickrichtung
+    bool DebugDriveByShot()
+    {
+        uint8_t* ped = PlayerPedStruct();
+        if (!ped || !A.PedFire || !InGame())
+            return false;
+        alignas(8) uint8_t copy[512];
+        memcpy(copy, ped, L.PedStride);
+        const int a = *reinterpret_cast<const int16_t*>(ped + L.PedAngleOfs) & 1023;
+        *reinterpret_cast<int16_t*>(copy + L.PedAngleOfs) = static_cast<int16_t>((a - 0x80) & 1023);
+        copy[L.PedHealth] = 100;
+        copy[L.PedCanFire] = 1;
+        *reinterpret_cast<int16_t*>(copy + L.PedFireWait) = 0;
+        reinterpret_cast<void(__cdecl*)(uint8_t*)>(A.PedFire)(copy);
+        LOG("Debug: Schuss aus Kopie (Waffe %d, Nachladen %d)", *reinterpret_cast<const int32_t*>(ped + L.PedWeapon),
+            *reinterpret_cast<const int16_t*>(copy + L.PedFireWait));
+        return true;
+    }
+
+    // Classics: Feuer-Zweig der Eingabe, ebx = Eingabepaket (Bit 0x200000: Feuer gedrückt)
+    static void __cdecl InlineFireHook(uint32_t packet)
+    {
+        s_driveByHeld = (packet & 0x200000) != 0;
+        if (s_driveByHeld && s_driveBy)
+            DriveBy();
+    }
+
+    static bool HookInlineFire()
+    {
+        // mov edi,ebx / mov byte ptr [esp+10h],0 - im Stück liegt die Rücksprungadresse darüber, also [esp+14h]
+        static const uint8_t kSite[] = { 0x8B, 0xFB, 0xC6, 0x44, 0x24, 0x10, 0x00 };
+        if (!hooks::BytesMatch(A.DriveByInline, kSite, sizeof(kSite)))
+            return false;
+        uint8_t* stub = AllocStub(32);
+        if (!stub)
+            return false;
+        Emitter e{ stub };
+        e.Byte(0x9C);                                               // pushfd
+        e.Byte(0x60);                                               // pushad
+        e.Byte(0x53);                                               // push ebx
+        e.Byte(0xE8); e.Rel32(reinterpret_cast<uintptr_t>(&InlineFireHook));
+        e.Byte(0x83); e.Byte(0xC4); e.Byte(0x04);                   // add esp,4
+        e.Byte(0x61);                                               // popad
+        e.Byte(0x9D);                                               // popfd
+        e.Byte(0x8B); e.Byte(0xFB);                                 // mov edi,ebx
+        e.Byte(0xC6); e.Byte(0x44); e.Byte(0x24); e.Byte(0x14); e.Byte(0x00);   // mov byte ptr [esp+14h],0
+        e.Byte(0xC3);                                               // ret
+        return PatchJump(A.DriveByInline, 0xE8, stub, sizeof(kSite));
+    }
+
+    bool DriveByAvailable()
+    {
+        return s_supported && (A.DriveByFlag || ((A.DriveByInline || (A.VehicleFire && A.VehicleFireCall)) && A.PedFire &&
+                                                 A.Cars && A.PlayerCtrl && A.PlayerObject));
+    }
+
+    bool SetDriveBy(bool on)
+    {
+        static bool s_hooked = false;
+        if (!DriveByAvailable())
+            return false;
+        if (A.DriveByFlag)
+        {
+            // London 1969: den Merker setzen wie der Cheat; zurücknehmen nur, was wir gesetzt haben
+            int32_t& flag = *reinterpret_cast<int32_t*>(A.DriveByFlag);
+            if (on && !flag)
+            {
+                flag = 1;
+                s_driveByFlagSet = true;
+            }
+            else if (!on && s_driveByFlagSet)
+            {
+                flag = 0;
+                s_driveByFlagSet = false;
+            }
+            s_driveBy = on;
+            return true;
+        }
+        if (on && !s_hooked)
+        {
+            if (A.DriveByInline ? !HookInlineFire()
+                                : !Redirect(A.VehicleFireCall, 0xE8, A.VehicleFire, reinterpret_cast<void*>(&VehicleFireHook)))
+                return false;
+            s_hooked = true;
+            // Dauerfeuer bei gehaltener Taste; ohne Fahrzeug-Update bleibt es bei einem Schuss je Druck
+            if (!A.CarUpdate || !HookCarUpdate())
+                LOG("Drive-by: Fahrzeug-Update nicht eingehängt - nur ein Schuss je Tastendruck");
+        }
+        s_driveBy = on;
+        if (!on)
+            s_driveByHeld = false;
         return true;
     }
 
