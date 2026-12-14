@@ -149,15 +149,22 @@ CAMERA
   - Tilted camera (prototype, off by default): a view in the style of
     GTA Chinatown Wars that tilts the picture so you see further ahead and
     turns it with your vehicle. The picture gets softer; needs 32-bit colour.
+  - 256 colours (optional, off by default): the 8-bit artwork of the DOS
+    version, which is still in the game folder, and the whole picture in its
+    palette. Two more steps add coarse pixels. The artwork changes with the
+    next level start or loaded save.
+  - Smooth textures (optional, off by default): soft textures and sprites as
+    in GTA 2. The higher the resolution, the more it shows.
 
 GAMEPLAY
   - Health shown as five hearts below the score.
   - Put out fires: when you burn, press jump to roll on the ground.
-  - Drive-by (optional, off by default): as in GTA London 1961, the fire
-    key in a car shoots your weapon diagonally forward out of the driver's
-    window - hold it to keep firing.
     A kill frenzy or mission no longer fails just because you caught fire.
     In the original game burning is certain death.
+  - Drive-by (optional, off by default): as in GTA London 1961, the fire
+    key in a car or on a motorcycle shoots your weapon diagonally forward -
+    hold it to keep firing. In London it replaces the game's own drive-by,
+    whose shots hit your own vehicle.
   - Damage instead of instant death: a pistol or machine gun bullet costs
     your character part of the health (35 % and 20 %) instead of killing at
     once, and punches now hurt (10 %, for you and for others). Other

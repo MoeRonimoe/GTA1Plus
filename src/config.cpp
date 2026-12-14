@@ -8,7 +8,7 @@
 
 Config g_cfg;
 
-static const int kConfigVersion = 31;
+static const int kConfigVersion = 32;
 
 static const char kDefaultIni[] =
     "; GTA1Plus - Settings\r\n"
@@ -16,7 +16,7 @@ static const char kDefaultIni[] =
     "\r\n"
     "[Info]\r\n"
     "; Managed by the mod, please do not change\r\n"
-    "Version=31\r\n"
+    "Version=32\r\n"
     "\r\n"
     "[Language]\r\n"
     "; Text language: auto = same as the game setting, otherwise de, en, fr, it\r\n"
@@ -99,7 +99,8 @@ static const char kDefaultIni[] =
     "; out high up is fatal. 1 = on, 0 = off\r\n"
     "Helicopter=1\r\n"
     "; Drive-by as in GTA London 1961: in a car, the fire key shoots your current weapon diagonally forward out of\r\n"
-    "; the window. London 1969 has it hidden behind the player name DRIVEBY, London 1961 always. 1 = on, 0 = off\r\n"
+    "; the window. 1 = on, 0 = as in the original game (London 1969 hides it behind the player name DRIVEBY, in\r\n"
+    "; London 1961 it is always on, but both hit your own motorcycle with their shots)\r\n"
     "DriveBy=0\r\n"
     "; Extra seconds for every mission countdown (time to reach a place, to steal a car, kill frenzies ...),\r\n"
     "; to make hard levels such as London 1961 easier. 0 = as in the game, up to 300\r\n"
@@ -204,7 +205,16 @@ static const char kDefaultIni[] =
     "PauseGame=1\r\n"
     "\r\n"
     "[Display]\r\n"
-    "; These settings only matter where the game runs at a high resolution in the window mode of the ASI\r\n"
+    "; The 256-colour graphics of the DOS version (\"Low Color\"): the game's own 8-bit artwork, which is still in the\r\n"
+    "; game folder and looks plainer and greyer in the three US cities, and all pictures reduced to its palette.\r\n"
+    "; 0 = off, 1 = on, 2 = also with coarse pixels (about 300 lines), 3 = very coarse (about 200, as in 320x200).\r\n"
+    "; The artwork changes with the next level start or loaded save, the rest at once\r\n"
+    "LowColor=0\r\n"
+    "; Smooth textures and sprites as in GTA2 (bilinear filtering) instead of sharp square pixels. The higher the\r\n"
+    "; game's resolution, the more it shows. 0 = off, 1 = on, 2 = strong (softer than GTA2)\r\n"
+    "SmoothTextures=0\r\n"
+    "\r\n"
+    "; The following settings only matter where the game runs at a high resolution in the window mode of the ASI\r\n"
     "; loader (Rockstar Classics release with the widescreen fix); everywhere else they do nothing.\r\n"
     "; Finish every picture in normal memory and hand it to the screen in one piece: no half-drawn\r\n"
     "; pictures (flicker), and the mod's displays are blended in full quality\r\n"
@@ -315,6 +325,8 @@ namespace
         { L"Map",      L"MinimapSize",    Kind::Int,  &g_cfg.minimapSize,    nullptr, nullptr },
         { L"Map",      L"MinimapZoom",    Kind::Int,  &g_cfg.minimapZoom,    nullptr, nullptr },
         { L"Map",      L"PauseGame",      Kind::Bool, &g_cfg.pauseGame,      L"Overlay", L"PauseGame" },
+        { L"Display",  L"LowColor",       Kind::Int,  &g_cfg.lowColor,       nullptr, nullptr },
+        { L"Display",  L"SmoothTextures", Kind::Int,  &g_cfg.smoothTextures, nullptr, nullptr },
         { L"Display",  L"FrameBuffer",    Kind::Bool, &g_cfg.frameBuffer,    nullptr, nullptr },
         { L"Display",  L"ScaleMenu",      Kind::Bool, &g_cfg.scaleMenu,      nullptr, nullptr },
         { L"Display",  L"HudScale",       Kind::Int,  &g_cfg.hudScale,       nullptr, nullptr },
@@ -424,6 +436,8 @@ void LoadConfig(const wchar_t* ini)
     g_cfg.trafficRange = std::clamp(g_cfg.trafficRange, 100, 250);
     g_cfg.vibration = std::clamp(g_cfg.vibration, 0, 100);
     g_cfg.hudScale = std::clamp(g_cfg.hudScale, 0, 4);
+    g_cfg.lowColor = std::clamp(g_cfg.lowColor, 0, 3);
+    g_cfg.smoothTextures = std::clamp(g_cfg.smoothTextures, 0, 2);
     g_cfg.steerAssist = std::clamp(g_cfg.steerAssist, 0, 3);
     g_cfg.extraMissionTime = std::clamp(g_cfg.extraMissionTime, 0, 300);
     g_cfg.missions = std::clamp(g_cfg.missions, 0, 2);

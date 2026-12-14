@@ -1,4 +1,5 @@
 #include "citymap.h"
+#include "gta1.h"
 #include "log.h"
 
 #include <windows.h>
@@ -47,9 +48,9 @@ namespace
         0xA89F94, 0xA89F94,
     };
 
-    bool ReadWholeFile(const std::string& path, std::vector<uint8_t>& out)
+    bool ReadWholeFile(const std::wstring& path, std::vector<uint8_t>& out)
     {
-        HANDLE f = CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+        HANDLE f = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
         if (f == INVALID_HANDLE_VALUE)
             return false;
         const DWORD size = GetFileSize(f, nullptr);
@@ -79,7 +80,9 @@ bool CityMap::Load(const std::string& cmpPath)
     m_tiles.clear();
 
     std::vector<uint8_t> cmp;
-    if (!ReadWholeFile(cmpPath, cmp) || cmp.size() < sizeof(CmpHeader) + 65536 * 4)
+    wchar_t widePath[MAX_PATH] = L"";
+    MultiByteToWideChar(CP_ACP, 0, cmpPath.c_str(), -1, widePath, MAX_PATH);
+    if (!ReadWholeFile(widePath, cmp) || cmp.size() < sizeof(CmpHeader) + 65536 * 4)
     {
         LOG("Karte: %s nicht lesbar", cmpPath.c_str());
         return false;
@@ -223,29 +226,28 @@ bool CityMap::Load(const std::string& cmpPath)
     else
         m_cityName.assign(file.begin(), file.end() - std::min<size_t>(4, file.size()));
 
-    char styleName[32];
-    sprintf_s(styleName, "style%03u.g24", hdr->style);
-    const std::string stylePath = cmpPath.substr(0, cmpPath.find_last_of("\\/") + 1) + styleName;
-    m_hasTextures = LoadStyle(stylePath);
+    // Dieselbe Grafik, die das Spiel geladen hat
+    const std::wstring stylePath = gta1::StyleFile();
+    m_hasTextures = !stylePath.empty() && LoadStyle(stylePath);
 
     BuildSchematic();
     m_loaded = true;
-    LOG("Karte geladen: %s (Style %s, Texturen %s)", cmpPath.c_str(), styleName, m_hasTextures ? "ja" : "nein");
+    LOG("Karte geladen: %s (Style %ls, Texturen %s)", cmpPath.c_str(), stylePath.c_str(), m_hasTextures ? "ja" : "nein");
     return true;
 }
 
-bool CityMap::LoadStyle(const std::string& path)
+bool CityMap::LoadStyle(const std::wstring& path)
 {
     std::vector<uint8_t> d;
     if (!ReadWholeFile(path, d) || d.size() < sizeof(G24Header))
     {
-        LOG("Style: %s nicht lesbar", path.c_str());
+        LOG("Style: %ls nicht lesbar", path.c_str());
         return false;
     }
     const auto* h = reinterpret_cast<const G24Header*>(d.data());
     if (h->version != 336)
     {
-        LOG("Style: %s hat Version %u (erwartet 336)", path.c_str(), h->version);
+        LOG("Style: %ls hat Version %u (erwartet 336)", path.c_str(), h->version);
         return false;
     }
 
@@ -259,7 +261,7 @@ bool CityMap::LoadStyle(const std::string& path)
     const size_t palOff = clutOff + clutBytes;
     if (palOff + h->paletteIndexSize > d.size())
     {
-        LOG("Style: %s ist kürzer als erwartet", path.c_str());
+        LOG("Style: %ls ist kürzer als erwartet", path.c_str());
         return false;
     }
     const auto* palIndex = reinterpret_cast<const uint16_t*>(d.data() + palOff);

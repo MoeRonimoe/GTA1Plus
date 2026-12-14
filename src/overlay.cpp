@@ -10,6 +10,7 @@
 #include "heli.h"
 #include "hudscale.h"
 #include "log.h"
+#include "lowcolor.h"
 #include "nav.h"
 #include "options.h"
 #include "pois.h"
@@ -885,6 +886,7 @@ namespace overlay
         {
             const bool minimap = g_cfg.minimap;
             const int style = g_cfg.mapStyle;
+            const bool needsLevel = lowcolor::NeedsNewLevel();
             if (!options::Change(i, dir))
                 return;
             if (g_cfg.minimap != minimap)
@@ -898,6 +900,8 @@ namespace overlay
             gta1::SetDamage(g_cfg.pistolDamage, g_cfg.machineGunDamage, g_cfg.punchDamage);
             if (options::NeedsRestart(i))
                 ShowStatus(text::Get(text::OptRestart));
+            else if (!needsLevel && lowcolor::NeedsNewLevel())
+                ShowStatus(text::Get(text::LowColorNextLevel));
         }
 
         void HandleOptionsKey(int vk, bool repeat)

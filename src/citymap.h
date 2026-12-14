@@ -36,7 +36,7 @@ private:
     // Farbe eines Deckels an Texel u, v (Kachel, Drehung, Höhe); false, wenn es keine Kachel dafür gibt
     bool LidTexel(uint8_t lid, uint8_t remap, uint8_t rot, int level, int size, int u, int v, uint32_t& out) const;
 
-    bool LoadStyle(const std::string& path);
+    bool LoadStyle(const std::wstring& path);
     void BuildSchematic();
 
     bool m_loaded = false;

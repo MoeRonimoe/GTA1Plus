@@ -25,6 +25,7 @@ namespace text
             L"LoadingSave", L"FirebombPickup",
             L"OptMissions", L"MissionsMain", L"MissionsAll", L"PoiPhone", L"PoiCarMission", L"PoiFrenzy", L"PoiPrize",
             L"OptDriveBy",
+            L"OptLowColor", L"LowColorOn", L"LowColorCoarse", L"LowColorVeryCoarse", L"LowColorNextLevel", L"OptSmooth",
         };
 
         struct LangTable
@@ -151,6 +152,8 @@ namespace text
                 L"Missionen auf der Karte", L"Telefone und Autos", L"alle, auch Kill Frenzies",
                 L"Missionstelefon", L"Auto mit Auftrag", L"Kill Frenzy", L"Belohnung",
                 L"Drive-by (aus London 1961)",
+                L"256 Farben (DOS-Fassung)", L"an", L"grobe Pixel", L"sehr grobe Pixel",
+                L"Die Grafik der Stadt wechselt beim nächsten Levelstart oder Laden", L"Weiche Texturen (wie in GTA 2)",
             } },
             { L"en", {
                 L"PAUSED", L"Resume", L"Map & waypoints", L"Map", L"Quit level",
@@ -269,6 +272,8 @@ namespace text
                 L"Missions on the map", L"phones and cars", L"all, incl. kill frenzies",
                 L"Mission phone", L"Car with a job", L"Kill frenzy", L"Prize",
                 L"Drive-by (from London 1961)",
+                L"256 colours (DOS version)", L"on", L"coarse pixels", L"very coarse pixels",
+                L"The city graphics change with the next level start or loaded save", L"Smooth textures (as in GTA 2)",
             } },
             { L"fr", {
                 L"PAUSE", L"Reprendre", L"Carte et repères", L"Carte", L"Quitter le niveau",
@@ -387,6 +392,8 @@ namespace text
                 L"Missions sur la carte", L"téléphones et voitures", L"toutes, frénésies comprises",
                 L"Téléphone de mission", L"Voiture avec un job", L"Frénésie meurtrière", L"Récompense",
                 L"Tir depuis la voiture (Londres 1961)",
+                L"256 couleurs (version DOS)", L"activé", L"gros pixels", L"très gros pixels",
+                L"Les graphismes de la ville changent au prochain niveau ou chargement", L"Textures lissées (comme dans GTA 2)",
             } },
             { L"it", {
                 L"PAUSA", L"Riprendi", L"Mappa e segnaposti", L"Mappa", L"Esci dal livello",
@@ -505,6 +512,8 @@ namespace text
                 L"Missioni sulla mappa", L"telefoni e auto", L"tutte, anche le frenesie",
                 L"Telefono di missione", L"Auto con un lavoro", L"Frenesia omicida", L"Premio",
                 L"Drive-by (da Londra 1961)",
+                L"256 colori (versione DOS)", L"attivo", L"pixel grandi", L"pixel molto grandi",
+                L"La grafica della città cambia al prossimo livello o caricamento", L"Texture morbide (come in GTA 2)",
             } },
         };
         constexpr int kBuiltinCount = sizeof(kBuiltin) / sizeof(kBuiltin[0]);

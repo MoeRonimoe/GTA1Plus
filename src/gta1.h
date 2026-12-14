@@ -80,6 +80,8 @@ namespace gta1
     bool SetCameraFilter(void (*filter)(const CameraView* view, float& dx, float& dy));
     // Wo die Spielfigur (bzw. ihr Fahrzeug) im letzten Bild steht, in Pixeln der Spielauflösung
     bool PlayerScreenPos(float& x, float& y);
+    // So viele Bildpixel breit und hoch ist ein Texturpunkt des Bodens unter der Spielfigur im gerade gezeichneten Bild
+    bool PixelsPerTexel(float& x, float& y);
     bool GetCameraView(CameraView& out);
 
     // Kippkamera: Rückruf am Ende der Kameraführung, direkt bevor das Spiel das Bild vorbereitet und zeichnet.
@@ -219,6 +221,8 @@ namespace gta1
         bool hasCrates = false;                 // crates ist gespeichert (ab Version 9)
         std::vector<uint8_t> procTriggers;      // je Skriptprozess der Auslöser, der ihn gestartet hat; ab Version 10
         int8_t targetReached = -1;              // Punkteziel erreicht (rote Punktzahl); -1 = nicht gespeichert (bis 10)
+        int16_t crimes[20] = {};                // Straftaten der Auswertung: 10 seit der letzten Festnahme, 10 im Level
+        bool hasCrimes = false;                 // crimes ist gespeichert (ab Version 12)
     };
     // Das Skript hat den Level fertig eingerichtet (Waffen, Tore, Kräne; dauert 4 bis 9 Sekunden). Vorher darf
     // kein Stand geladen oder gespeichert werden. msSinceLevelStart zählt nur, wenn der Skript-Hook fehlt.
@@ -300,7 +304,12 @@ namespace gta1
     // Scancode der Sprungtaste aus den Spieleinstellungen (+0x100 = erweiterte Taste)
     int  JumpKeyScancode();
 
+    // Läuft beim Levelstart mit der Style-Datei (Grafik der Stadt), die das Spiel öffnen will, und liefert die, die es
+    // stattdessen bekommt
+    void SetStyleChooser(std::wstring (*choose)(const std::wstring& file));
+    std::wstring StyleFile();   // die Style-Datei, die das Spiel geladen hat; leer = noch keine
     std::string MapFile();         // zuletzt vom Spiel geöffnete .cmp (voller Pfad)
+    bool IsLondon();   // London 1969 oder 1961
     unsigned MapGeneration();      // zählt hoch, sobald eine andere Karte geöffnet wird
     unsigned LevelLoads();         // zählt bei jedem Levelstart hoch (Karte wird geöffnet)
 

@@ -80,6 +80,8 @@ struct Config
     // [Display]
     bool frameBuffer    = true;  // Bilder im Arbeitsspeicher fertigstellen, wo der Bildspeicher langsam zu lesen ist
     bool scaleMenu      = true;  // Hauptmenü vergrößern, wo das Spiel es klein in eine Ecke zeichnet
+    int  lowColor       = 0;     // 8-Bit-Grafik der DOS-Fassung: 0 aus, 1 an, 2 dazu grobe Pixel, 3 sehr grobe
+    int  smoothTextures = 0;     // Texturen und Sprites weich zeichnen wie in GTA2: 0 aus, 1 an, 2 stark
     int  hudScale       = 0;     // HUD des Spiels vergrößern: 0 automatisch nach Bildhöhe, 1 wie im Spiel, 2..4 Faktor
 
     // [Heading]

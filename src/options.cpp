@@ -1,5 +1,6 @@
 #include "options.h"
 #include "config.h"
+#include "filter.h"
 #include "gta1.h"
 #include "hudscale.h"
 #include "log.h"
@@ -46,6 +47,10 @@ namespace options
             { Type::HudScale, text::OptHudScale, &g_cfg.hudScale, false, 0, 4, 1, {}, &hudscale::Available },
             { Type::Bool, text::OptPois, &g_cfg.pois },
             { Type::Choice, text::OptMissions, &g_cfg.missions, false, 0, 2, 1, { text::OptOff, text::MissionsMain, text::MissionsAll } },
+            { Type::Choice, text::OptLowColor, &g_cfg.lowColor, false, 0, 3, 1,
+              { text::OptOff, text::LowColorOn, text::LowColorCoarse, text::LowColorVeryCoarse } },
+            { Type::Choice, text::OptSmooth, &g_cfg.smoothTextures, false, 0, 2, 1,
+              { text::OptOff, text::OptOn, text::AssistStrong }, &filter::Available },
             { Type::Choice, text::OptMapStyle, &g_cfg.mapStyle, false, 0, 1, 1, { text::StyleTextured, text::StyleSchematic } },
             { Type::Bool, text::OptPauseGame, &g_cfg.pauseGame },
             { Type::Bool, text::OptHint, &g_cfg.hint },

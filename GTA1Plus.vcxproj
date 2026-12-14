@@ -98,6 +98,8 @@
     <ClInclude Include="src\firebomb.h" />
     <ClInclude Include="src\heli.h" />
     <ClInclude Include="src\style.h" />
+    <ClInclude Include="src\lowcolor.h" />
+    <ClInclude Include="src\filter.h" />
     <ClInclude Include="src\missiontimers.h" />
     <ClInclude Include="src\pois.h" />
     <ClInclude Include="src\rumble.h" />
@@ -128,6 +130,8 @@
     <ClCompile Include="src\firebomb.cpp" />
     <ClCompile Include="src\heli.cpp" />
     <ClCompile Include="src\style.cpp" />
+    <ClCompile Include="src\lowcolor.cpp" />
+    <ClCompile Include="src\filter.cpp" />
     <ClCompile Include="src\missiontimers.cpp" />
     <ClCompile Include="src\pois.cpp" />
     <ClCompile Include="src\rumble.cpp" />

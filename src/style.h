@@ -3,7 +3,7 @@
 #include <cstdint>
 #include <vector>
 
-// Grafik aus der Style-Datei der geladenen Karte (styleNNN.g24 neben der .cmp), Aufbau wie im Lader 0x426A70
+// Grafik aus der Style-Datei, die das Spiel geladen hat (gta1::StyleFile), Aufbau wie im Lader 0x426A70
 namespace style
 {
     struct Sprite

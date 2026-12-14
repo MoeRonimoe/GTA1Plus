@@ -99,13 +99,14 @@ namespace gta1
         // Stelle des Aufrufs und Funktion bzw. ihr Thunk
         uintptr_t DeadArrestedHealthCall = 0, ObjectHealth = 0;
         // Drive-by aus GTA London: Feuer im Fahrzeug (Paketbit 8, Bit 0x200000 gedrückt) ruft VehicleFire(feuer) auf
-        // (1.0.0.1: 0x465730 aus 0x4654EC). London 1969 hat den Drive-by vor dieser Routine selbst, aber nur mit dem
-        // Cheat-Namen DRIVEBY (Merker DriveByFlag, gesetzt in der Namensprüfung 0x43A6ED); London 1961 immer.
+        // (1.0.0.1: 0x465730 aus 0x4654EC). London hat den Drive-by darin selbst: 1969 nur mit dem Cheat-Namen DRIVEBY
+        // (Merker DriveByFlag, gesetzt in der Namensprüfung 0x43A6ED), 1961 mit dem Merker oder wenn das int32 an
+        // DriveByCar im Fahrzeug gesetzt ist (-1 = gibt es nicht).
         // Classics hat die Routine in die Eingabe eingebaut: DriveByInline = "mov edi,ebx / mov byte [esp+10h],0" am Anfang
         // des Feuer-Zweigs (ebx = Eingabepaket). CarSize: int16 Lage der Fahrertür je Modell, längs und (+2) seitlich
         // (dort steht die Figur, aus der London schießt)
         uintptr_t VehicleFire = 0, VehicleFireCall = 0, DriveByFlag = 0, DriveByInline = 0;
-        int       CarSize = 0x24;
+        int       CarSize = 0x24, DriveByCar = -1;
         uintptr_t ArrowMainOn = 0, ArrowMain = 0;    // Missionspfeil (ARROW/ARROWCAR/ARROWPED)
         uintptr_t ArrowRedOn = 0, ArrowRed = 0;      // roter Pfeil (RED_ARROW)
 
@@ -176,6 +177,9 @@ namespace gta1
 
         // Spielerwerte (Spieler 0, weitere im Abstand PlayerStride); PlayerArmor: int16 Zahl der Rüstungen (0..3)
         uintptr_t PlayerScore = 0, PlayerMultiplier = 0, PlayerJailCard = 0, PlayerLives = 0, PlayerAmmo = 0, PlayerArmor = 0;
+        // Straftaten der Auswertung (Unfälle, Fahrerflucht, Autodiebstahl, Mord ...): zweimal 10 int16, seit der letzten
+        // Verhaftung bzw. dem letzten Tod und für den ganzen Level; gezählt in 0x463BC0 (1.0.0.1)
+        uintptr_t PlayerCrimes = 0;
 
         // Zeichenpuffer: das Spiel schreibt Welt und HUD direkt in den Speicher der aktiven MGL-Seite und legt
         // Zeiger und Zeilenlänge nach jedem Seitenwechsel hier ab (1.0.0.1: 0x42F890)
@@ -364,7 +368,7 @@ namespace gta1
         a.ScriptProc = 0x736A08; a.ScriptState = 0x6DB660; a.ScriptActive = 0x6FB768;
         a.ScriptObjSlot = 0x6DB768; a.ScriptObjects = 0x6796F8;
         a.ScriptLines = 0x6FBC08; a.ScriptProcBlock = 0x6FB768; a.Triggers = 0x7386A0;
-        a.PlayerScore = 0x6576B8; a.PlayerMultiplier = 0x6576BC; a.PlayerJailCard = 0x6576BE;
+        a.PlayerScore = 0x6576B8; a.PlayerMultiplier = 0x6576BC; a.PlayerJailCard = 0x6576BE; a.PlayerCrimes = 0x6576BF;
         a.PlayerLives = 0x65774C; a.PlayerAmmo = 0x657718; a.PlayerArmor = 0x657758;   // Rüstung weniger 0x464B90
         a.DrawBits = 0x737034; a.DrawPitch = 0x5F3AB4; a.DrawBytes = 0x5F3AB8; a.DrawWidth = 0x5F5560; a.DrawHeight = 0x5F5564;
         a.BulletHit = 0x425065; a.BulletHitSkip = 0x425108;
@@ -447,7 +451,8 @@ namespace gta1
         a.ProcTrigger = 0x736C78;                                                      // Prozess starten 0x451FA3
         a.TargetReached = 0x80CF29;                                                    // SCORE_CHECK -> 0x483620
         a.DeadArrestedHealthCall = 0x461288; a.ObjectHealth = 0x402FC2;                // DEAD_ARRESTED 0x461250
-        a.DriveByFlag = 0x57003C;                                                      // Fahrzeug-Feuer 0x484580
+        a.DriveByFlag = 0x57003C; a.VehicleFire = 0x484580; a.VehicleFireCall = 0x484126;
+        a.CarUpdate = 0x4022BB; a.CarUpdateCall = 0x412528;                            // wie 1.0.0.1: 0x4983C2
         a.ArrowMainOn = 0x847CF4; a.ArrowMain = 0x848200; a.ArrowRedOn = 0x8481E8; a.ArrowRed = 0x848BC0;
         // Hauptschleife 0x41F390: Eingabe (0x444AC0) und Zeichnen (0x442480) laufen über Thunks
         a.ReadInput = 0x401C12; a.ReadInputCall = 0x41F3A1;
@@ -475,7 +480,7 @@ namespace gta1
         a.ScriptProc = 0x736A00; a.ScriptState = 0x6DB658; a.ScriptActive = 0x6FB760;
         a.ScriptObjSlot = 0x6DB760; a.ScriptObjects = 0x6796F0;
         a.ScriptLines = 0x6FBC00; a.ScriptProcBlock = 0x6FB760; a.Triggers = 0x832FB8;   // 0x49B160
-        a.PlayerScore = 0x80D018; a.PlayerMultiplier = 0x80D01C; a.PlayerJailCard = 0x80D01E;
+        a.PlayerScore = 0x80D018; a.PlayerMultiplier = 0x80D01C; a.PlayerJailCard = 0x80D01E; a.PlayerCrimes = 0x80D01F;
         a.PlayerLives = 0x80D0AC; a.PlayerAmmo = 0x80D078; a.PlayerArmor = 0x80D0B8;   // Rüstung weniger 0x4833F0
         a.LocalPlayer = 0x80D5B0; a.NumPlayers = 0x80D5AC;
         a.PlayerCtrl = 0x80CFF5; a.PlayerObject = 0x80CFF9; a.RunState = 0x572ACC;
@@ -555,7 +560,7 @@ namespace gta1
         a.ScriptProc = 0x738608; a.ScriptState = 0x6DD260; a.ScriptActive = 0x6FD368;
         a.ScriptObjSlot = 0x6DD368; a.ScriptObjects = 0x67B2F8;
         a.ScriptLines = 0x6FD808; a.ScriptProcBlock = 0x6FD368; a.Triggers = 0x834BC8;   // 0x49BA90
-        a.PlayerScore = 0x80EC20; a.PlayerMultiplier = 0x80EC24; a.PlayerJailCard = 0x80EC26;
+        a.PlayerScore = 0x80EC20; a.PlayerMultiplier = 0x80EC24; a.PlayerJailCard = 0x80EC26; a.PlayerCrimes = 0x80EC27;
         a.PlayerLives = 0x80ECB4; a.PlayerAmmo = 0x80EC80; a.PlayerArmor = 0x80ECC0;   // Rüstung weniger 0x483C90
         a.LocalPlayer = 0x80F1B8; a.NumPlayers = 0x80F1B4;
         a.PlayerCtrl = 0x80EBFD; a.PlayerObject = 0x80EC01; a.RunState = 0x5746D4;
@@ -571,6 +576,8 @@ namespace gta1
         // Erzeugen wie PARKED (0x45316C), Umriss 0x40B2F0, Übernahme 0x40B130, Raster 0x44AB10 / 0x44A7C0
         a.CarId = 4; a.CarUsed = 0x0C; a.CarModel = 0x26;
         a.CarPhysX = 0x188; a.CarAngle = 0x256; a.CarHeading = 0x190; a.CarDrawAngle = 0x94;
+        a.DriveByFlag = 0x571ADC; a.DriveByCar = 0; a.VehicleFire = 0x484E50; a.VehicleFireCall = 0x4849F6; a.CarSize = 0x28;
+        a.CarUpdate = 0x402301; a.CarUpdateCall = 0x41276A;
         a.CarCreate = 0x401654; a.GroundZ = 0x4016D1; a.CarPlaced = 0x40344F;
         a.CarBounds = 0x401C26; a.CarBoundsCommit = 0x40100A; a.GridRemove = 0x401857; a.GridAdd = 0x402293;
         a.CarScriptLine = 0x12F; a.CarScriptFlag = 0x134;
@@ -662,7 +669,7 @@ namespace gta1
         a.ScriptProc = 0x6B3B70; a.ScriptState = 0x6560B8; a.ScriptActive = 0x6761C0;
         a.ScriptObjSlot = 0x6561C0; a.ScriptObjects = 0x5F30E8;
         a.ScriptLines = 0x676660; a.ScriptProcBlock = 0x6761C0; a.Triggers = 0x771628;   // 0x474D30 / 0x474D70
-        a.PlayerScore = 0x74F23C; a.PlayerMultiplier = 0x74F240; a.PlayerJailCard = 0x74F242;
+        a.PlayerScore = 0x74F23C; a.PlayerMultiplier = 0x74F240; a.PlayerJailCard = 0x74F242; a.PlayerCrimes = 0x74F244;
         a.PlayerLives = 0x74F2DF; a.PlayerAmmo = 0x74F2A0; a.PlayerArmor = 0x74F2F0;   // Rüstung weniger 0x4636A0
         a.TargetScore = 0x6B3B84; a.MissionsTotal = 0x6B3B78; a.MissionsCounter = 0x676388;   // 0x43D1C0 ff.
         a.SecretsTotal = 0x67638C; a.SecretsCounter = 0x693B28;
@@ -776,6 +783,9 @@ namespace gta1
 
     static CRITICAL_SECTION s_mapLock;
     static std::string s_mapPath;
+    static std::wstring s_styleWanted, s_styleUsed;   // was das Spiel öffnen wollte und was es bekommen hat
+    static bool s_styleFresh = true;                  // seit der letzten Karte noch keine Style-Datei geöffnet
+    static std::wstring (*s_chooseStyle)(const std::wstring&) = nullptr;
     static std::string s_missionPath;   // Missionsskript des Levels (mission.ini, London: uk/missuk.ini)
     static volatile unsigned s_mapGen = 0;
     static volatile unsigned s_levelLoads = 0;
@@ -1265,9 +1275,48 @@ namespace gta1
         return out;
     }
 
+    // Das Spiel öffnet "styleNNN.g24" (London 1961: "styNNN.g24"): welche Datei bekommt es? Nach einer Änderung des
+    // Bildformats liest es die Farbtabellen noch einmal, dann muss es wieder dieselbe sein wie beim Levelstart.
+    static std::wstring ChooseStyle(const char* name)
+    {
+        char full[MAX_PATH];
+        if (!GetFullPathNameA(name, MAX_PATH, full, nullptr))
+            strcpy_s(full, name);
+        wchar_t wide[MAX_PATH] = L"";
+        MultiByteToWideChar(CP_ACP, 0, full, -1, wide, MAX_PATH);
+        if (s_styleFresh || s_styleWanted != wide)
+        {
+            const std::wstring use = s_chooseStyle ? s_chooseStyle(wide) : std::wstring(wide);
+            EnterCriticalSection(&s_mapLock);
+            s_styleFresh = false;
+            s_styleWanted = wide;
+            if (s_styleUsed != use)
+            {
+                s_styleUsed = use;
+                ++s_mapGen;   // die Karten der Mod zeigen dieselbe Grafik
+            }
+            LeaveCriticalSection(&s_mapLock);
+        }
+        return s_styleUsed;
+    }
+
     // Merkt sich, welche Stadtkarte das Spiel lädt
     static HANDLE WINAPI Hook_CreateFileA(LPCSTR name, DWORD access, DWORD share, LPSECURITY_ATTRIBUTES sa, DWORD disposition, DWORD flags, HANDLE templ)
     {
+        if (name)
+        {
+            const size_t len = strlen(name);
+            if (len > 4 && _stricmp(name + len - 4, ".g24") == 0)
+            {
+                const std::wstring use = ChooseStyle(name);
+                if (use != s_styleWanted)
+                {
+                    const HANDLE h = CreateFileW(use.c_str(), access, share, sa, disposition, flags, templ);
+                    if (h != INVALID_HANDLE_VALUE)
+                        return h;
+                }
+            }
+        }
         HANDLE h = s_origCreateFileA(name, access, share, sa, disposition, flags, templ);
         if (h != INVALID_HANDLE_VALUE && name)
         {
@@ -1291,6 +1340,7 @@ namespace gta1
                     strcpy_s(full, name);
                 EnterCriticalSection(&s_mapLock);
                 ++s_levelLoads; // auch dieselbe Karte wird bei jedem Levelstart neu gelesen
+                s_styleFresh = true;
                 if (_stricmp(s_mapPath.c_str(), full) != 0)
                 {
                     s_mapPath = full;
@@ -3158,7 +3208,7 @@ namespace gta1
 
     bool ModCarAvailable()
     {
-        return s_supported && A.Cars && A.CarUpdate && A.CarUpdateCall && A.CarStop[0] && A.GroundZ && A.BlockTypes;
+        return s_supported && !A.London && A.Cars && A.CarUpdate && A.CarUpdateCall && A.CarStop[0] && A.GroundZ && A.BlockTypes;
     }
 
     bool SetModCar(int car)
@@ -3470,7 +3520,9 @@ namespace gta1
     // immer von der Tür weg nach außen.
     // Das Spiel meldet die Feuertaste nur beim Drücken und Loslassen (Paketbit 8); solange sie gehalten ist, feuert
     // der Mod im Fahrzeug-Update weiter, sobald die Nachladezeit der Waffe (vom Schuss der Kopie) abgelaufen ist.
-    static bool s_driveBy = false, s_driveByFlagSet = false, s_driveByHeld = false;
+    // London nimmt dieselbe Routine statt der eigenen: Die schießt nur einmal je Tastendruck und beginnt 2 Pixel weiter
+    // innen als die Tür - beim Motorrad (Tür bei -10) noch in dessen Umriss, jeder Schuss beschädigte es um 5 Prozent.
+    static bool s_driveBy = false, s_driveByHeld = false;
     static int s_driveByWait = 0;   // Spieltakte bis zum nächsten Schuss
     static unsigned s_driveByLevel = 0;
 
@@ -3521,7 +3573,7 @@ namespace gta1
     // Aus dem Fahrzeug-Update, einmal je Spieltakt für das Fahrzeug des Spielers: gehaltene Feuertaste
     static void DriveByCarTick(const uint8_t* car)
     {
-        if (!s_driveBy || A.DriveByFlag)
+        if (!s_driveBy)
             return;
         if (s_driveByLevel != s_levelLoads)
         {
@@ -3541,9 +3593,29 @@ namespace gta1
     static void __cdecl VehicleFireHook(int fire)
     {
         s_driveByHeld = fire != 0;
-        if (fire && s_driveBy)
+        if (!s_driveBy)
+        {
+            reinterpret_cast<void(__cdecl*)(int)>(A.VehicleFire)(fire);
+            return;
+        }
+        if (fire)
             DriveBy();
+        // Londons eigenen Drive-by für diesen Aufruf abschalten, sonst schießt man doppelt
+        int32_t* own[2] = { A.DriveByFlag ? reinterpret_cast<int32_t*>(A.DriveByFlag) : nullptr, nullptr };
+        const int car = PlayerCar();
+        if (A.DriveByCar >= 0 && car >= 0)
+            own[1] = reinterpret_cast<int32_t*>(CarBase(car) + A.DriveByCar);
+        int32_t before[2] = {};
+        for (int i = 0; i < 2; ++i)
+            if (own[i])
+            {
+                before[i] = *own[i];
+                *own[i] = 0;
+            }
         reinterpret_cast<void(__cdecl*)(int)>(A.VehicleFire)(fire);
+        for (int i = 0; i < 2; ++i)
+            if (own[i])
+                *own[i] = before[i];
     }
 
     // Debug: dieselbe Kopie zu Fuß, an der Figur, 45 Grad schräg zu ihrer Blickrichtung
@@ -3598,8 +3670,8 @@ namespace gta1
 
     bool DriveByAvailable()
     {
-        return s_supported && (A.DriveByFlag || ((A.DriveByInline || (A.VehicleFire && A.VehicleFireCall)) && A.PedFire &&
-                                                 A.Cars && A.PlayerCtrl && A.PlayerObject));
+        return s_supported && (A.DriveByInline || (A.VehicleFire && A.VehicleFireCall)) && A.PedFire && A.Cars && A.PlayerCtrl &&
+               A.PlayerObject;
     }
 
     bool SetDriveBy(bool on)
@@ -3607,23 +3679,6 @@ namespace gta1
         static bool s_hooked = false;
         if (!DriveByAvailable())
             return false;
-        if (A.DriveByFlag)
-        {
-            // London 1969: den Merker setzen wie der Cheat; zurücknehmen nur, was wir gesetzt haben
-            int32_t& flag = *reinterpret_cast<int32_t*>(A.DriveByFlag);
-            if (on && !flag)
-            {
-                flag = 1;
-                s_driveByFlagSet = true;
-            }
-            else if (!on && s_driveByFlagSet)
-            {
-                flag = 0;
-                s_driveByFlagSet = false;
-            }
-            s_driveBy = on;
-            return true;
-        }
         if (on && !s_hooked)
         {
             if (A.DriveByInline ? !HookInlineFire()
@@ -3889,6 +3944,23 @@ namespace gta1
         return true;
     }
 
+    bool PixelsPerTexel(float& x, float& y)
+    {
+        if (!InGame() || !A.Camera)
+            return false;
+        const int idx = *reinterpret_cast<int*>(A.LocalPlayer);
+        int type = -1;
+        const GtaPos* p = ControlledPos(idx, type);
+        const CameraData& cam = CameraOf(idx);
+        // Tiefe wächst nach unten, ein Feld ist 64 Weltpunkte und 64 Texturpunkte breit
+        const float depth = cam.height + (p && type <= 2 ? p->z / 65536.0f : 4 * 64.0f);
+        if (depth <= 0 || cam.focal <= 0)
+            return false;
+        x = cam.focal / depth;
+        y = x * (cam.squash ? 5.0f / 6.0f : 1.0f);
+        return true;
+    }
+
     int PlayerCharacter()
     {
         const int idx = s_supported && A.PlayerCharacter ? *reinterpret_cast<int*>(A.LocalPlayer) : -1;
@@ -3934,6 +4006,18 @@ namespace gta1
     }
 
     unsigned MapGeneration() { return s_mapGen; }
+
+    bool IsLondon() { return s_supported && A.London; }
+
+    void SetStyleChooser(std::wstring (*choose)(const std::wstring& file)) { s_chooseStyle = choose; }
+
+    std::wstring StyleFile()
+    {
+        EnterCriticalSection(&s_mapLock);
+        std::wstring p = s_styleUsed;
+        LeaveCriticalSection(&s_mapLock);
+        return p;
+    }
 
     std::string MissionFile()
     {
@@ -4012,14 +4096,14 @@ namespace gta1
             CmdBankAlarmOff = 81, CmdCancelBriefing = 91, CmdKillProcess = 96, CmdKillSideProc = 98,
             CmdPowerupOff = 100, CmdKillSpecProc = 101, CmdScoreCheck = 102, CmdIsGoalDead = 105,
             CmdMobileBrief = 111, CmdMessageBrief = 116, CmdDropWantedLevel = 119, CmdIncCount = 127,
-            CmdCompare = 128, CmdReset = 129, CmdKeepThisProc = 130, CmdDeadArrested = 132,
+            CmdKickStart = 89, CmdCompare = 128, CmdReset = 129, CmdKeepThisProc = 130, CmdDeadArrested = 132,
             CmdStopFrenzy = 134, CmdKfCancelBriefing = 138, CmdKfCancelGeneral = 140,
             CmdResetWithBriefs = 145, CmdRedArrowOff = 146,
             CmdAnswer = 2, CmdMPhone = 16, CmdPedOn = 31, CmdMissionEnd = 45, CmdBrief = 15, CmdSpeechBrief = 110,
             CmdPBrief = 37, CmdPBriefTimed = 68, CmdFrenzyBrief = 135, CmdKfBriefTimed = 137, CmdKfBriefGeneral = 139,
         };
         // Objekttypen in der Objekttabelle (= Index der Namenstabelle 0x4C2580 minus 4)
-        constexpr int32_t kObjMPhones = 34, kObjPhoneToggle = 39;
+        constexpr int32_t kObjMPhones = 34, kObjPhoneToggle = 39, kObjMissionCounter = 66;
         constexpr int32_t kBriefMissionFailed = 2501; // "MISSION FEHLGESCHLAGEN!"
         constexpr int32_t kRetryWait = 30;            // Frames (~1 s), damit die Meldungen nacheinander kommen
         constexpr DWORD   kRetryTimeout = 180000;
@@ -4054,10 +4138,19 @@ namespace gta1
         // entfernte, dass MPHONE von vorn begann. Nach dem Laden bekommt jeder Prozess, der als Erstes einen dieser Befehle
         // ausführt, wieder den frischen Einstieg.
         bool s_ringRefresh[addr::ScriptProcs] = {};
+        // Wer um die Telefone herumläuft, macht ihre Gruppe wieder scharf, während sie noch klingelt: Sie wartet dann auf
+        // das Ende des Klingelns. Nach dem Laden klingelt aber erst einmal nichts, und die Gruppe startete einen zweiten
+        // Prozess für dieselben Telefone. Darum bleibt PhoneRinging an, bis der geladene MPHONE an der Reihe ist.
+        bool s_ringHold = false;
 
         void RefreshRinging(int proc, uint32_t command)
         {
             s_ringRefresh[proc] = false;
+            if (command == CmdMPhone && s_ringHold)
+            {
+                s_ringHold = false;
+                *reinterpret_cast<uint8_t*>(A.PhoneRinging) = 0;
+            }
             if (command == CmdAnswer || command == CmdMPhone)
             {
                 *reinterpret_cast<int16_t*>(A.ScriptState + proc * 2) = 1;
@@ -4089,7 +4182,9 @@ namespace gta1
         constexpr int32_t kObjCounter = 12;
         constexpr DWORD   kGroupWindow = 5000;       // so lange nach dem Abheben gilt ein DISABLE als die eigene Telefongruppe
         constexpr DWORD   kOtherGroupWait = 3000;    // so lange nach einer fremden Telefongruppe auf die eigene warten
-        struct PhoneGroup { int line = -1, count = 0; int32_t handles[8] = {}; };
+        constexpr int     kTriggerSlots = 210;
+        constexpr int32_t kTriggerOff = 4;           // Zustand eines Auslösers nach DISABLE
+        struct PhoneGroup { int line = -1, count = 0, proc = -1; int32_t handles[8] = {}; };
         // Eine Telefonmission vom Abheben, bis das Skript ihre Telefongruppe wieder einschaltet. Liberty City tut das
         // nach jeder Mission, San Andreas erst am Ende einer Kette aus mehreren Missionen: dort meldet jeder Teil
         // MISSION_END, und ein gescheiterter Teil führt direkt zum nächsten.
@@ -4103,6 +4198,11 @@ namespace gta1
             std::vector<uint8_t> start;      // Objekttabelle beim Abheben
             std::vector<int> groups;         // Telefongruppen (MPHONES/PHONE_TOGG), die das Skript beim Abheben abschaltet
             std::vector<int> paid;           // Zeilen, die in diesem Versuch schon Punkte ausgezahlt haben
+            std::vector<int> counted;        // MISSION_COUNTER, die ein geschaffter Teil heruntergezählt hat (je Mal einer)
+            int multiplierGained = 0;        // MISSION_END: der Multiplikator steigt jedes Mal um 1
+            int16_t multiplier = 1;          // Multiplikator beim Abheben
+            bool armed[kTriggerSlots] = {};  // Auslöser, die beim Abheben schon scharf waren: nicht von dieser Mission
+            bool foreign[addr::ScriptProcs] = {}; // Prozesse, die nicht zur Mission gehören (Auftrag aus einem Auto ...)
             DWORD otherGroupTick = 0;        // das Skript hat eine andere Telefongruppe eingeschaltet (0 = nicht)
             int otherGroup = -1;
         };
@@ -4123,15 +4223,49 @@ namespace gta1
             return top + 1;
         }
 
-        void WatchPhones(const uint8_t* line)
+        void WatchPhones(const uint8_t* line, int proc)
         {
             s_phones.line = Field(line, FObj);
+            s_phones.proc = proc;
             s_phones.count = std::min<int>(std::max<int>(Field(line, FFail), 0), 8);
             for (int k = 0; k < s_phones.count; ++k)
             {
                 const int32_t* v = ObjectValue(s_phones.line + k);
                 s_phones.handles[k] = v ? *v : -1;
             }
+        }
+
+        int16_t* CurrentMultiplier()
+        {
+            const int p = *reinterpret_cast<int*>(A.LocalPlayer);
+            return A.PlayerMultiplier && p >= 0 && p <= 3 ? reinterpret_cast<int16_t*>(A.PlayerMultiplier + p * L.PlayerStride) : nullptr;
+        }
+
+        // Gehört der Prozess zur laufenden Telefonmission? Neben ihr kann ein anderer Auftrag laufen (Auto mit Auftrag):
+        // Seine Erfolge bleiben bei einem neuen Versuch stehen. Den Prozess hat entweder ein Auslöser gestartet - dann
+        // zählt, ob den erst diese Mission scharf geschaltet hat -, oder KICKSTART: dann gilt, was für den Auftraggeber
+        // gilt (der neue Prozess bekommt den ersten freien Platz ab 4, 1.0.0.1: 0x472E39).
+        void TrackLineage(uint32_t command, const uint8_t* line, int proc)
+        {
+            if (A.ProcTrigger)
+            {
+                const int t = *reinterpret_cast<const int16_t*>(A.ProcTrigger + proc * 2);
+                if (t >= 0 && t < kTriggerSlots && proc >= 4)
+                    s_mission.foreign[proc] = s_mission.armed[t];
+            }
+            if (command == CmdEnable && !s_mission.foreign[proc])
+            {
+                const int32_t* t = ObjectValue(Field(line, FObj));
+                if (t && *t >= 0 && *t < kTriggerSlots)
+                    s_mission.armed[*t] = false;
+            }
+            if (command == CmdKickStart)
+                for (int i = 4; i < addr::ScriptProcs; ++i)
+                    if (!*reinterpret_cast<const int16_t*>(A.ScriptActive + i * 2))
+                    {
+                        s_mission.foreign[i] = s_mission.foreign[proc];
+                        break;
+                    }
         }
 
         void CheckAnswered()
@@ -4148,6 +4282,16 @@ namespace gta1
                 s_mission.phoneHandle = s_phones.handles[k];
                 s_mission.slots = ObjectSlotCount();
                 s_mission.start.assign(ObjectSlot(0), ObjectSlot(0) + s_mission.slots * L.ScriptObjSize);
+                s_mission.multiplier = CurrentMultiplier() ? *CurrentMultiplier() : 1;
+                for (int t = 0; A.Triggers && t < kTriggerSlots; ++t)
+                    s_mission.armed[t] = *reinterpret_cast<const int32_t*>(A.Triggers + t * L.TriggerSize) != kTriggerOff;
+                // Was beim Abheben schon läuft, gehört nicht dazu - außer dem Prozess, der abgehoben hat (bemerkt wird es
+                // erst beim nächsten Befehl, den oft schon ein anderer Prozess ausführt)
+                for (int i = 0; i < addr::ScriptProcs; ++i)
+                    s_mission.foreign[i] = i != s_phones.proc;
+                const int own = A.ProcTrigger && s_phones.proc >= 0 ? *reinterpret_cast<const int16_t*>(A.ProcTrigger + s_phones.proc * 2) : -1;
+                if (own >= 0 && own < kTriggerSlots)
+                    s_mission.armed[own] = false;   // die Telefongruppe selbst
                 s_phones.line = -1;
                 LOG("Telefon aus Zeile %d abgenommen - Missionsstand (%d Objekte) für einen neuen Versuch gemerkt",
                     s_mission.phoneLine, s_mission.slots);
@@ -4187,6 +4331,32 @@ namespace gta1
                     memcpy(entry + 4, before + 4, 4);
                     ++counters;
                 }
+            }
+            // Geschaffte Teile einer Kette zählen erst, wenn sie beim neuen Versuch wieder geschafft sind: Missionszähler
+            // zurück (er zählt von <data> herunter) und die Multiplikatoren von MISSION_END wieder weg. Sonst standen am
+            // Ende 14 von 13 Missionen in der Auswertung.
+            int missions = 0;
+            for (int line : s_mission.counted)
+            {
+                uint8_t* entry = ScriptObject(line);
+                int32_t left, all;
+                if (!entry || SlotType(entry) != kObjMissionCounter)
+                    continue;
+                memcpy(&left, entry + 4, 4);
+                memcpy(&all, entry + 8, 4);
+                if (left >= all)
+                    continue;
+                ++left;
+                memcpy(entry + 4, &left, 4);
+                ++missions;
+            }
+            if (int16_t* multiplier = s_mission.multiplierGained ? CurrentMultiplier() : nullptr)
+            {
+                // Hat eine Verhaftung ihn inzwischen halbiert, nicht noch tiefer
+                const int now = *multiplier;
+                const int back = std::max({ now - s_mission.multiplierGained, std::min<int>(now, s_mission.multiplier), 1 });
+                LOG("Geschaffte Teile der Kette zählen neu: %d Missionen, Multiplikator %d -> %d", missions, now, back);
+                *multiplier = static_cast<int16_t>(back);
             }
             int32_t* phone = ObjectValue(s_mission.phoneLine);
             if (phone && *phone == -1)
@@ -4444,12 +4614,24 @@ namespace gta1
                 s_mission.failed = false;
                 EndMission();
             }
+            if (s_mission.active)
+                TrackLineage(command, line, proc);
             switch (command)
             {
             case CmdMPhone:
-                WatchPhones(line);
+                WatchPhones(line, proc);
+                break;
+            case CmdDecCount:
+                if (s_mission.active && !s_mission.foreign[proc])
+                {
+                    const uint8_t* counter = ScriptObject(Field(line, FObj));
+                    if (counter && SlotType(counter) == kObjMissionCounter)
+                        s_mission.counted.push_back(Field(line, FObj));
+                }
                 break;
             case CmdMissionEnd:
+                if (s_mission.active && !s_mission.foreign[proc])
+                    ++s_mission.multiplierGained;
                 // Mitten in einer Telefonmission (Kette) erst speichern, wenn die Gruppe wieder frei ist
                 if (s_mission.active)
                     s_mission.succeeded = true;
@@ -5331,6 +5513,11 @@ namespace gta1
         out.lives = *reinterpret_cast<uint8_t*>(A.PlayerLives + po);
         memcpy(out.ammo, reinterpret_cast<const void*>(A.PlayerAmmo + po), 4);
         out.armor = *reinterpret_cast<int16_t*>(A.PlayerArmor + po);
+        if (A.PlayerCrimes)
+        {
+            memcpy(out.crimes, reinterpret_cast<const void*>(A.PlayerCrimes + po), sizeof(out.crimes));
+            out.hasCrimes = true;
+        }
 
         // Position zu Fuß oder im Fahrzeug; geladen wird sie nur auf die Figur zu Fuß
         int type = -1;
@@ -5438,7 +5625,16 @@ namespace gta1
             memcpy(reinterpret_cast<void*>(A.ProcTrigger), in.procTriggers.data(), in.procTriggers.size());
         if (A.PhoneState && A.PhoneQuiet && A.PhoneRinging)
         {
-            *reinterpret_cast<uint8_t*>(A.PhoneRinging) = 0;
+            s_ringHold = false;
+            for (int i = 0; i < addr::ScriptProcs; ++i)
+            {
+                int16_t active, index;
+                memcpy(&active, in.procBlock.data() + i * 2, 2);
+                memcpy(&index, in.procBlock.data() + 0x460 + i * 2, 2);     // aktuelle Zeile, siehe ProcessUses
+                if (active && index >= 0 && index < kScriptLines && LineCommand(LineAt(index)) == CmdMPhone && EnableScriptHook())
+                    s_ringHold = true;
+            }
+            *reinterpret_cast<uint8_t*>(A.PhoneRinging) = s_ringHold ? 1 : 0;
             std::fill(std::begin(s_ringRefresh), std::end(s_ringRefresh), true);
             LOG("Spielstand: %d Telefone still, klingeln lässt sie das geladene Skript; %d Telefongruppen wieder bereit",
                 silenced, links ? RearmPhoneTriggers() : 0);
@@ -5453,6 +5649,8 @@ namespace gta1
         *reinterpret_cast<uint8_t*>(A.PlayerJailCard + po) = in.jailCard;
         *reinterpret_cast<uint8_t*>(A.PlayerLives + po) = in.lives;
         memcpy(reinterpret_cast<void*>(A.PlayerAmmo + po), in.ammo, 4);
+        if (in.hasCrimes && A.PlayerCrimes)
+            memcpy(reinterpret_cast<void*>(A.PlayerCrimes + po), in.crimes, sizeof(in.crimes));
         if (in.armor >= 0)
             *reinterpret_cast<int16_t*>(A.PlayerArmor + po) = in.armor;   // den Merker an der Figur zieht SyncArmorFlag nach
         // Punkteziel erreicht (rote Punktzahl); ältere Stände ohne die Angabe: aus Punktzahl und Ziel des Levels

@@ -10,10 +10,10 @@ namespace style
 {
     namespace
     {
-        bool ReadFile(const std::string& path, std::vector<uint8_t>& out)
+        bool ReadFile(const std::wstring& path, std::vector<uint8_t>& out)
         {
             FILE* f = nullptr;
-            if (fopen_s(&f, path.c_str(), "rb") || !f)
+            if (_wfopen_s(&f, path.c_str(), L"rb") || !f)
                 return false;
             fseek(f, 0, SEEK_END);
             const long size = ftell(f);
@@ -32,13 +32,8 @@ namespace style
     bool File::Load()
     {
         d_.clear();
-        const std::string cmp = gta1::MapFile();
-        std::vector<uint8_t> head;
-        if (cmp.empty() || !ReadFile(cmp, head) || head.size() < 8)
-            return false;
-        char name[32];
-        sprintf_s(name, "style%03u.g24", head[4]);
-        if (!ReadFile(cmp.substr(0, cmp.find_last_of("\\/") + 1) + name, d_) || d_.size() < 64)
+        const std::wstring file = gta1::StyleFile();
+        if (file.empty() || !ReadFile(file, d_) || d_.size() < 64)
             return false;
         uint32_t h[16];
         memcpy(h, d_.data(), sizeof(h));

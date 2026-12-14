@@ -158,6 +158,12 @@ namespace text
         PoiFrenzy,
         PoiPrize,
         OptDriveBy,
+        OptLowColor,
+        LowColorOn,
+        LowColorCoarse,
+        LowColorVeryCoarse,
+        LowColorNextLevel,
+        OptSmooth,
         Count
     };
 
