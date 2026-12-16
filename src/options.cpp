@@ -9,6 +9,7 @@
 
 #include <algorithm>
 #include <cwchar>
+#include <string>
 #include <vector>
 
 namespace options
@@ -28,7 +29,6 @@ namespace options
             bool (*available)();            // nullptr = immer; sonst nur anbieten, wenn die Spielversion es kann
         };
 
-        const wchar_t* const kLanguages[] = { L"auto", L"de", L"en", L"fr", L"it" };
 
         bool CutContentAvailable() { return gta1::TramsAvailable() || gta1::FirebombAvailable() || gta1::ModCarAvailable(); }
 
@@ -59,6 +59,7 @@ namespace options
             { Type::Bool, text::OptTwinStick, &g_cfg.twinStick },
             { Type::Bool, text::OptAlwaysAim, &g_cfg.alwaysAim },
             { Type::Bool, text::OptWalkToCrosshair, &g_cfg.walkToCrosshair },
+            { Type::Bool, text::OptShowCrosshair, &g_cfg.showCrosshair },
             { Type::Bool, text::OptWasdDriving, &g_cfg.wasdDriving },
             { Type::Bool, text::OptController, &g_cfg.controller },
             { Type::Int, text::OptRumble, &g_cfg.vibration, false, 0, 100, 10 },
@@ -124,10 +125,21 @@ namespace options
             return i >= 0 && i < (int)list.size() ? list[i] : nullptr;
         }
 
-        int LanguageIndex()
+        // "auto", die Sprachen der Sprachdatei und eine in der INI eingetragene, die es dort nicht gibt
+        std::vector<std::wstring> LanguageChoices()
         {
-            for (int i = 0; i < 5; ++i)
-                if (_wcsicmp(g_cfg.language, kLanguages[i]) == 0)
+            std::vector<std::wstring> list{ L"auto" };
+            list.insert(list.end(), text::Languages().begin(), text::Languages().end());
+            if (std::none_of(list.begin(), list.end(), [](const std::wstring& l) { return _wcsicmp(l.c_str(), g_cfg.language) == 0; }) &&
+                g_cfg.language[0])
+                list.push_back(g_cfg.language);
+            return list;
+        }
+
+        int LanguageIndex(const std::vector<std::wstring>& list)
+        {
+            for (int i = 0; i < (int)list.size(); ++i)
+                if (_wcsicmp(g_cfg.language, list[i].c_str()) == 0)
                     return i;
             return 0;
         }
@@ -163,8 +175,8 @@ namespace options
             return text::Get(o.choices[std::clamp(*static_cast<int*>(o.value), 0, o.maxValue)]);
         case Type::Language:
         {
-            const int k = LanguageIndex();
-            return k == 0 ? text::Get(text::LanguageAuto) : kLanguages[k];
+            const int k = LanguageIndex(LanguageChoices());
+            return k == 0 ? text::Get(text::LanguageAuto) : g_cfg.language;
         }
         case Type::HudScale:
             if (*static_cast<int*>(o.value) == 0)
@@ -210,8 +222,10 @@ namespace options
         }
         case Type::Language:
         {
-            const int k = (LanguageIndex() + dir + 5) % 5;
-            wcscpy_s(g_cfg.language, kLanguages[k]);
+            const std::vector<std::wstring> list = LanguageChoices();
+            const int n = (int)list.size();
+            const int k = ((LanguageIndex(list) + dir) % n + n) % n;
+            wcscpy_s(g_cfg.language, list[k].c_str());
             break;
         }
         default:

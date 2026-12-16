@@ -127,6 +127,8 @@ CONTROLS
     Optionally W walks towards the crosshair instead (S away from it, A and
     D sideways around it).
     Optionally drive with WASD too.
+    The crosshair and the cursor for looking around in vehicles can be
+    hidden (aiming still works).
   - Controllers: Xbox pads (XInput) and PS4/PS5 or other DirectInput pads,
     in levels and in the main menu.
   - Controller vibration for your shots, hits, crashes and explosions
@@ -211,6 +213,7 @@ GAMEPLAY
 
 LANGUAGES
   English, German, French and Italian - by default the game's language.
+  More can be added in scripts\GTA1Plus_lang.ini (see the end of this file).
 
 
 -------------------------------------------------------------------------------
@@ -251,7 +254,10 @@ In the INI file every feature can be switched off on its own (0 = off,
 1 = on), and keys can be changed under [Keys]. Each setting is explained
 in the file.
 
-Texts can be changed or translated in scripts\GTA1Plus_lang.ini.
+Texts can be changed or translated in scripts\GTA1Plus_lang.ini. For a new
+language copy the [en] section, rename it (e.g. [es]) and translate the
+texts; after restarting the game it can be picked in the options (or set
+with Language=es in GTA1Plus.ini). Missing entries are shown in English.
 
 
 -------------------------------------------------------------------------------

@@ -1,5 +1,8 @@
 #pragma once
 
+#include <string>
+#include <vector>
+
 // Alle sichtbaren Texte; die Übersetzungen stehen in <asi>_lang.ini (eine Sektion pro Sprache)
 namespace text
 {
@@ -164,11 +167,14 @@ namespace text
         LowColorVeryCoarse,
         LowColorNextLevel,
         OptSmooth,
+        OptShowCrosshair,
         Count
     };
 
-    // language: "auto" (Sprache aus den Spieleinstellungen) oder de/en/fr/it
+    // language: "auto" (Sprache aus den Spieleinstellungen), de/en/fr/it oder eine eigene Sektion der Datei
     void Init(const wchar_t* langFile, const wchar_t* language);
     const wchar_t* Get(Id id);
     const wchar_t* Language();
+    // Wählbare Sprachen: die mitgelieferten, dann jede weitere Sektion der Datei (Stand beim Start)
+    const std::vector<std::wstring>& Languages();
 }

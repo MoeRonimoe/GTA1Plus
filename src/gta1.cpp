@@ -4795,6 +4795,10 @@ namespace gta1
     namespace
     {
         constexpr int kScriptLines = 5000, kProcBlockSize = 0x4A0, kTriggerCount = 210;
+        // Plätze der Objekttabelle insgesamt (alle vier Fassungen). Über den Objekten der mission.ini legt das Skript
+        // im Spiel weitere an, von Platz 1399 abwärts: KICKSTART merkt sich darin den gestarteten Prozess (+0x10),
+        // KILL_SIDE_PROC beendet über die Zeile des KICKSTART genau diesen Prozess.
+        constexpr int kObjectTableSlots = 1400, kSideProcOfs = 0x10;
 
         uint32_t Fnv(uint32_t h, const void* data, size_t n)
         {
@@ -5538,6 +5542,9 @@ namespace gta1
         const int slots = ObjectSlotCount();
         const uint8_t* objects = reinterpret_cast<const uint8_t*>(A.ScriptObjects);
         out.objects.assign(objects, objects + slots * L.ScriptObjSize);
+        if (slots < kObjectTableSlots)
+            out.sideObjects.assign(objects + slots * L.ScriptObjSize, objects + kObjectTableSlots * L.ScriptObjSize);
+        out.hasSideObjects = true;
         const uint8_t* block = reinterpret_cast<const uint8_t*>(A.ScriptProcBlock);
         out.procBlock.assign(block, block + kProcBlockSize);
         const uint8_t* state = reinterpret_cast<const uint8_t*>(A.ScriptState);
@@ -5564,6 +5571,43 @@ namespace gta1
         if (A.TargetReached)
             out.targetReached = static_cast<int8_t>(*reinterpret_cast<const uint8_t*>(A.TargetReached + po) != 0);
         return true;
+    }
+
+    // Objekte über denen der mission.ini (siehe kObjectTableSlots), nach Prozessen und Zeilen des Spielstands. Ab
+    // Version 13 stehen sie im Stand. Ältere Stände kennen sie nicht: dann bleiben die des laufenden Levels, deren
+    // Prozessnummern aber aus dessen Einrichtung stammen. Ein KICKSTART-Verweis auf einen Prozess, der beim Speichern
+    // nicht lief, wird gelöscht - sonst beendet KILL_SIDE_PROC später den Prozess, der diesen Platz inzwischen belegt
+    // (London 1969, vierte Mission: das Telefon nach dem Laden beendete sich beim Abheben selbst).
+    static void RestoreSideObjects(const GameState& in)
+    {
+        const int slots = ObjectSlotCount();
+        if (slots >= kObjectTableSlots)
+            return;
+        if (in.hasSideObjects && in.sideObjects.size() == (size_t)(kObjectTableSlots - slots) * L.ScriptObjSize)
+        {
+            memcpy(ObjectSlot(slots), in.sideObjects.data(), in.sideObjects.size());
+            return;
+        }
+        int cleared = 0;
+        for (int i = 0; i < kScriptLines; ++i)
+        {
+            const uint8_t* line = LineAt(i);
+            const int32_t obj = Field(line, FData);
+            if (LineCommand(line) != CmdKickStart || obj < slots || obj >= kObjectTableSlots || SlotType(ObjectSlot(obj)) != 100)
+                continue;
+            int32_t proc;
+            memcpy(&proc, ObjectSlot(obj) + kSideProcOfs, 4);
+            int16_t active = 0;
+            if (proc > 0 && proc < addr::ScriptProcs)
+                memcpy(&active, in.procBlock.data() + proc * 2, 2);
+            if (proc <= 0 || active)
+                continue;
+            const int32_t none = 0;     // wie nach KILL_SIDE_PROC
+            memcpy(ObjectSlot(obj) + kSideProcOfs, &none, 4);
+            ++cleared;
+        }
+        if (cleared)
+            LOG("Spielstand: %d Verweise von KICKSTART auf beim Speichern nicht laufende Prozesse gelöscht", cleared);
     }
 
     const char* RestoreGameState(const GameState& in)
@@ -5605,6 +5649,7 @@ namespace gta1
         memcpy(reinterpret_cast<void*>(A.ScriptProcBlock), in.procBlock.data(), in.procBlock.size());
         memcpy(reinterpret_cast<void*>(A.ScriptState), in.procState.data(), in.procState.size());
         memcpy(reinterpret_cast<void*>(A.ScriptLines), in.lines.data(), in.lines.size());
+        RestoreSideObjects(in);
         // Ein- und ausgeschaltete Objekte: ohne diese Tabelle bliebe z.B. die beim Missionsstart abgeschaltete
         // Telefongruppe aus, während das geladene Skript schon auf einen Anruf wartet
         if (A.Triggers && in.triggers.size() == (size_t)kTriggerCount * L.TriggerSize)

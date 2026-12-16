@@ -4,6 +4,7 @@
 #include <windows.h>
 #include <cwchar>
 #include <string>
+#include <vector>
 
 namespace text
 {
@@ -26,6 +27,7 @@ namespace text
             L"OptMissions", L"MissionsMain", L"MissionsAll", L"PoiPhone", L"PoiCarMission", L"PoiFrenzy", L"PoiPrize",
             L"OptDriveBy",
             L"OptLowColor", L"LowColorOn", L"LowColorCoarse", L"LowColorVeryCoarse", L"LowColorNextLevel", L"OptSmooth",
+            L"OptShowCrosshair",
         };
 
         struct LangTable
@@ -154,6 +156,7 @@ namespace text
                 L"Drive-by (aus London 1961)",
                 L"256 Farben (DOS-Fassung)", L"an", L"grobe Pixel", L"sehr grobe Pixel",
                 L"Die Grafik der Stadt wechselt beim nächsten Levelstart oder Laden", L"Weiche Texturen (wie in GTA 2)",
+                L"Fadenkreuz anzeigen",
             } },
             { L"en", {
                 L"PAUSED", L"Resume", L"Map & waypoints", L"Map", L"Quit level",
@@ -274,6 +277,7 @@ namespace text
                 L"Drive-by (from London 1961)",
                 L"256 colours (DOS version)", L"on", L"coarse pixels", L"very coarse pixels",
                 L"The city graphics change with the next level start or loaded save", L"Smooth textures (as in GTA 2)",
+                L"Show crosshair",
             } },
             { L"fr", {
                 L"PAUSE", L"Reprendre", L"Carte et repères", L"Carte", L"Quitter le niveau",
@@ -394,6 +398,7 @@ namespace text
                 L"Tir depuis la voiture (Londres 1961)",
                 L"256 couleurs (version DOS)", L"activé", L"gros pixels", L"très gros pixels",
                 L"Les graphismes de la ville changent au prochain niveau ou chargement", L"Textures lissées (comme dans GTA 2)",
+                L"Afficher le viseur",
             } },
             { L"it", {
                 L"PAUSA", L"Riprendi", L"Mappa e segnaposti", L"Mappa", L"Esci dal livello",
@@ -514,12 +519,14 @@ namespace text
                 L"Drive-by (da Londra 1961)",
                 L"256 colori (versione DOS)", L"attivo", L"pixel grandi", L"pixel molto grandi",
                 L"La grafica della città cambia al prossimo livello o caricamento", L"Texture morbide (come in GTA 2)",
+                L"Mostra il mirino",
             } },
         };
         constexpr int kBuiltinCount = sizeof(kBuiltin) / sizeof(kBuiltin[0]);
 
         std::wstring g_texts[Count];
         std::wstring g_language = L"en";
+        std::vector<std::wstring> g_languages;
 
         // Sprachcode des Spiels (Registry-Wert "Language": 0 en, 1 fr, 2 de, 3 it, 4 jp)
         std::wstring GameLanguage()
@@ -588,6 +595,21 @@ namespace text
                 if (!GetPrivateProfileStringW(l.code, kKeys[i], L"", buf, 512, langFile))
                     WritePrivateProfileStringW(l.code, kKeys[i], l.texts[i], langFile);
 
+        // Sprachen zur Auswahl: eigene Sektionen (z.B. [es]) kommen nach den mitgelieferten
+        g_languages.clear();
+        for (const LangTable& l : kBuiltin)
+            g_languages.push_back(l.code);
+        std::vector<wchar_t> names(65536);
+        const DWORD n = GetPrivateProfileSectionNamesW(names.data(), (DWORD)names.size(), langFile);
+        for (const wchar_t* p = names.data(); p < names.data() + n && *p; p += wcslen(p) + 1)
+        {
+            bool known = wcslen(p) >= 16 || _wcsicmp(p, L"auto") == 0;    // 16: Länge von Config::language
+            for (const std::wstring& have : g_languages)
+                known = known || _wcsicmp(have.c_str(), p) == 0;
+            if (!known)
+                g_languages.push_back(p);
+        }
+
         g_language = (!language[0] || _wcsicmp(language, L"auto") == 0) ? GameLanguage() : std::wstring(language);
         const LangTable* fallback = Builtin(g_language);
         if (!fallback)
@@ -597,8 +619,10 @@ namespace text
             GetPrivateProfileStringW(g_language.c_str(), kKeys[i], fallback->texts[i], buf, 512, langFile);
             g_texts[i] = buf;
         }
-        LOG("Sprache: %ls", g_language.c_str());
+        LOG("Sprache: %ls (%d zur Auswahl)", g_language.c_str(), (int)g_languages.size());
     }
+
+    const std::vector<std::wstring>& Languages() { return g_languages; }
 
     const wchar_t* Get(Id id) { return g_texts[id].c_str(); }
     const wchar_t* Language() { return g_language.c_str(); }

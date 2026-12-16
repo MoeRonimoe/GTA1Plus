@@ -15,11 +15,12 @@ namespace saves
     namespace
     {
         constexpr uint32_t kMagic = 0x53503147;    // "G1PS"
-        constexpr uint32_t kVersion = 12;  // 2: mit Trigger-Tabelle, 3: mit dem Schalter der Tore, 4: mit den Pfeilen,
+        constexpr uint32_t kVersion = 13;  // 2: mit Trigger-Tabelle, 3: mit dem Schalter der Tore, 4: mit den Pfeilen,
                                            // 5: mit der Rüstung (vorher stand hier ein Zeitzähler daneben),
                                            // 6: mit den Brandbomben, 7: mit den Fahrzeugen der Skriptobjekte,
                                            // 8: mit ihren Figuren, 9: mit den Kisten, 10: mit den Auslösern der Prozesse,
-                                           // 11: mit dem erreichten Punkteziel, 12: mit den Straftaten der Auswertung
+                                           // 11: mit dem erreichten Punkteziel, 12: mit den Straftaten der Auswertung,
+                                           // 13: mit den im Spiel angelegten Objekten (KICKSTART)
         constexpr DWORD kAutosaveDelay = 2500;      // nach MISSION_END, bis Belohnung und Ansage durch sind
         constexpr DWORD kOfferDelay = 3000;         // frühestens so lange nach Levelstart anbieten
 
@@ -133,6 +134,7 @@ namespace saves
             w.Put(s.targetReached);
             w.Put(s.crimes);
             w.Put(s.hasCrimes);
+            w.Blob(s.sideObjects);
             return w.buf;
         }
 
@@ -191,6 +193,9 @@ namespace saves
                 r.Get(s.crimes);
                 r.Get(s.hasCrimes);
             }
+            if (h.version >= 13)
+                r.Blob(s.sideObjects);
+            s.hasSideObjects = h.version >= 13;
             return r.ok;
         }
 

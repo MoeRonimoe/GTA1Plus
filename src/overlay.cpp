@@ -2335,9 +2335,13 @@ namespace overlay
             if (inGame)
                 DrawFirebomb(v);
             float cx, cy;
+            // Fadenkreuz zu Fuß bzw. Mauszeiger zum Umschauen im Fahrzeug; ausgeblendet wirken beide weiter
             if (havePlayer && controls::Crosshair(cx, cy))
-                DrawCrosshair(v, cx, cy);
-            else if (havePlayer && controls::LookCursor(cx, cy))
+            {
+                if (g_cfg.showCrosshair)
+                    DrawCrosshair(v, cx, cy);
+            }
+            else if (havePlayer && controls::LookCursor(cx, cy) && g_cfg.showCrosshair)
                 DrawLookCursor(v, cx, cy);
             std::wstring notice;
             bool noticeError = false;

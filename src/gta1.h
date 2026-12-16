@@ -223,6 +223,9 @@ namespace gta1
         int8_t targetReached = -1;              // Punkteziel erreicht (rote Punktzahl); -1 = nicht gespeichert (bis 10)
         int16_t crimes[20] = {};                // Straftaten der Auswertung: 10 seit der letzten Festnahme, 10 im Level
         bool hasCrimes = false;                 // crimes ist gespeichert (ab Version 12)
+        // Objekte, die das Skript erst im Spiel anlegt (KICKSTART): von denen der mission.ini bis zum Tabellenende
+        std::vector<uint8_t> sideObjects;
+        bool hasSideObjects = false;            // sideObjects ist gespeichert (ab Version 13)
     };
     // Das Skript hat den Level fertig eingerichtet (Waffen, Tore, Kräne; dauert 4 bis 9 Sekunden). Vorher darf
     // kein Stand geladen oder gespeichert werden. msSinceLevelStart zählt nur, wenn der Skript-Hook fehlt.

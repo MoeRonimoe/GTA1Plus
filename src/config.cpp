@@ -8,7 +8,7 @@
 
 Config g_cfg;
 
-static const int kConfigVersion = 32;
+static const int kConfigVersion = 33;
 
 static const char kDefaultIni[] =
     "; GTA1Plus - Settings\r\n"
@@ -16,11 +16,12 @@ static const char kDefaultIni[] =
     "\r\n"
     "[Info]\r\n"
     "; Managed by the mod, please do not change\r\n"
-    "Version=32\r\n"
+    "Version=33\r\n"
     "\r\n"
     "[Language]\r\n"
     "; Text language: auto = same as the game setting, otherwise de, en, fr, it\r\n"
-    "; (the texts are in GTA1Plus_lang.ini and can be edited there)\r\n"
+    "; (the texts are in GTA1Plus_lang.ini and can be edited there; a language added there as a new\r\n"
+    "; section, e.g. [es], can be chosen here or in the pause menu after a restart)\r\n"
     "Language=auto\r\n"
     "\r\n"
     "[Features]\r\n"
@@ -50,6 +51,9 @@ static const char kDefaultIni[] =
     "; Twin-stick: the movement keys work from the character's point of view instead of the screen's.\r\n"
     "; W walks towards the crosshair, S away from it, A and D sideways around it\r\n"
     "WalkToCrosshair=0\r\n"
+    "; Draw the crosshair on foot and the mouse cursor for looking around in vehicles\r\n"
+    "; (0 = hidden; aiming and looking around with the mouse or the right stick still work)\r\n"
+    "ShowCrosshair=1\r\n"
     "; With TwinStick=1, also drive vehicles with WASD (the arrow keys still work)\r\n"
     "WASDDriving=1\r\n"
     "; Controller: Xbox (XInput) plus PS4/PS5 and other DirectInput pads.\r\n"
@@ -268,6 +272,7 @@ namespace
         { L"Features", L"TwinStick",      Kind::Bool, &g_cfg.twinStick,      nullptr, nullptr },
         { L"Features", L"AlwaysAim",      Kind::Bool, &g_cfg.alwaysAim,      nullptr, nullptr },
         { L"Features", L"WalkToCrosshair", Kind::Bool, &g_cfg.walkToCrosshair, nullptr, nullptr },
+        { L"Features", L"ShowCrosshair",  Kind::Bool, &g_cfg.showCrosshair,  nullptr, nullptr },
         { L"Features", L"WASDDriving",    Kind::Bool, &g_cfg.wasdDriving,    nullptr, nullptr },
         { L"Features", L"Controller",     Kind::Bool, &g_cfg.controller,     nullptr, nullptr },
         { L"Features", L"Vibration",      Kind::Int,  &g_cfg.vibration,      nullptr, nullptr },
