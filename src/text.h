@@ -168,6 +168,13 @@ namespace text
         LowColorNextLevel,
         OptSmooth,
         OptShowCrosshair,
+        OptMissionArrow,
+        OptRedArrow,
+        OptCoverArrow,
+        OptTankTurret,
+        OptWantedDecay,
+        WantedOne,
+        WantedAll,
         Count
     };
 

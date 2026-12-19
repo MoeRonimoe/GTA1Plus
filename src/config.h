@@ -10,6 +10,9 @@ struct Config
     bool hint           = true;  // Hinweis nach Spielstart
     bool gps            = true;  // Route zum Wegpunkt/Missionsziel auf den Karten
     bool gpsArrow       = true;  // blauer Richtungspfeil oben am Bildschirm
+    bool missionArrow   = true;  // gelber Pfeil des Spiels zum Missionsziel
+    bool redArrow       = true;  // roter Pfeil des Spiels (zweites Ziel)
+    bool coverArrow     = true;  // Pfeil des Spiels auf der Figur unter Brücken und Dächern
     bool waypoints      = true;  // eigene Wegpunkte
     bool twinStick      = true;  // zu Fuß mit WASD laufen und mit der Maus zielen
     bool controller     = true;  // XInput- und DirectInput-Controller
@@ -18,6 +21,7 @@ struct Config
     bool walkToCrosshair = false; // Twin-Stick: W läuft zum Fadenkreuz statt im Bild nach oben
     bool showCrosshair  = true;  // Fadenkreuz zeichnen (zielen geht auch ohne)
     bool wasdDriving    = true;  // Twin-Stick: auch im Auto mit WASD fahren
+    bool tankTurret     = false; // Panzerturm folgt dem Fadenkreuz bzw. dem rechten Stick
     bool portraitColors = true;  // Spielfigur passend zum Portrait einfärben
     bool pois           = true;  // Lackierereien, Bombenläden und Autokräne auf der Karte
     int  missions       = 0;     // offene Missionsstarts auf der Karte: 0 aus, 1 Telefone und Autos, 2 auch Kill Frenzies
@@ -31,6 +35,8 @@ struct Config
     bool firebomb       = true;  // gestrichene Brandbombe: Kisten, Waffenwechsel, Wurf
     bool helicopter     = true;  // gestrichener Hubschrauber: an vier Plätzen je Stadt abgestellt, fliegt
     bool driveBy        = false; // Drive-by aus GTA London: im Fahrzeug schräg nach vorn schießen
+    int  wantedDecay    = 0;     // Fahndung baut sich ab: 0 aus, 1 nur Stufe 1, 2 alle Stufen
+    int  wantedDecaySeconds = 30; // Sekunden ohne Straftat und Verfolger je Stufe
     int  extraMissionTime = 0;   // Sekunden mehr für jeden Countdown einer Mission (0 = wie im Spiel)
     bool quickRetry     = true;  // nach gescheiterter Mission ohne lange Wartezeit neu versuchen
     bool allCharacters  = true;  // Frauen im Hauptmenü auch in nicht-englischen Versionen wählbar

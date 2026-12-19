@@ -22,6 +22,7 @@
 #include "saves.h"
 #include "text.h"
 #include "tiltcam.h"
+#include "wanted.h"
 
 namespace
 {
@@ -181,6 +182,8 @@ namespace
         firebomb::Tick();
         heli::Tick();
         missiontimers::Tick();
+        wanted::Tick();
+        gta1::SetArrowsShown(g_cfg.missionArrow, g_cfg.redArrow, g_cfg.coverArrow);
     }
 
     // Aus dem Missionsskript: Ansagen für die Briefings, geschaffte Missionen für das Autosave

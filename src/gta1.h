@@ -237,6 +237,19 @@ namespace gta1
 
     // Ziel des Missionspfeils (which 0) bzw. des roten Pfeils (which 1) in Blockkoordinaten
     bool GetArrowTarget(int which, float& x, float& y);
+    // Pfeile, die das Spiel zeichnet: Missionspfeil, roter Pfeil, Pfeil auf der Figur unter Brücken und Dächern
+    bool SetArrowsShown(bool mission, bool red, bool cover);
+
+    // Fahndung: Stufe 0..4 und die Punkte dahinter (jede Straftat gibt welche)
+    bool WantedAvailable();
+    bool GetWanted(int& level, int& points);
+    bool ChasedWithin(float blocks);   // ein Wagen, der den Spieler gerade verfolgt, ist so nah
+    bool LowerWanted();                // eine Stufe weniger, bei 0 endet die Verfolgung
+
+    // Turm des Panzers, in dem der Spieler sitzt, auf eine Richtung drehen (Spielwinkel 0..1023, -1 = nicht mehr)
+    bool TurretAvailable();
+    bool PlayerInTank();
+    void AimTurret(int angle);
 
     // Zustand der Steuerungstasten, wie ihn das Spiel aus den Tastenereignissen pflegt
     struct KeyboardInput

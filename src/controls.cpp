@@ -73,6 +73,7 @@ namespace controls
         // Kamerasteuerung: Ziel aus Maus bzw. rechtem Stick in Pixeln der Spielauflösung (siehe camera.cpp)
         float g_camTargetX = 0, g_camTargetY = 0;
         bool g_lookCursor = false; // Mauszeiger zum Umschauen im Fahrzeug
+        int g_turretAngle = -1;    // Panzerturm: Richtung zum Fadenkreuz bzw. vom rechten Stick, -1 = keine
 
         // Für die Debug-Anzeige
         struct DebugState
@@ -515,6 +516,39 @@ namespace controls
             g_lookCursor = false;
         }
 
+        // Panzerturm: Richtung von der Mitte des Wagens zu einem Punkt, wie er auf dem Bildschirm zu sehen ist (die
+        // Kippkamera dreht das Bild mit dem Fahrzeug, gerechnet wird im Spielbild)
+        void AimTurretAt(float ox, float oy)
+        {
+            float px = 0, py = 0, gx = ox, gy = oy;
+            if (!gta1::PlayerScreenPos(px, py))
+                return;
+            tiltcam::OutputToGame(ox, oy, gx, gy);
+            const float ax = gx - px, ay = gy - py;
+            if (ax * ax + ay * ay > 16.0f)
+                g_turretAngle = AngleFromScreen(ax, ay);
+        }
+
+        // Dasselbe mit dem rechten Stick; das Fadenkreuz steht dann ein Stück vor dem Turm
+        void AimTurretStick(float x, float y)
+        {
+            int gw = 0, gh = 0;
+            float px = 0, py = 0;
+            const float mag = std::sqrt(x * x + y * y);
+            if (mag <= 0 || !overlay::ScreenSize(gw, gh) || !gta1::PlayerScreenPos(px, py))
+                return;
+            float ox = px, oy = py;
+            tiltcam::GameToOutput(px, py, ox, oy);
+            const float r = gh * 0.25f;
+            ox += x / mag * r;
+            oy += y / mag * r;
+            AimTurretAt(ox, oy);
+            g_crossX = ox;
+            g_crossY = oy;
+            g_crossStick = false;
+            g_crosshair = true;
+        }
+
         // Fadenkreuz für den rechten Stick: ein Stück von der Figur entfernt in Zielrichtung, also dort, wohin
         // sie schießt
         void StickCrosshair(float x, float y)
@@ -552,6 +586,13 @@ namespace controls
                 {
                     const bool pulling = MouseCamera(g_cfg.cameraRangeVehicle, gw, gh);
                     g_lookCursor = pulling || GetTickCount() - g_mouseMoved < 2500;
+                }
+                // Im Panzer zielt die Maus mit dem Turm
+                if (!g_padActive && g_cfg.tankTurret && gta1::PlayerInTank() && MouseToGame(g_crossX, g_crossY))
+                {
+                    g_crossStick = false;
+                    g_crosshair = true;
+                    AimTurretAt(g_crossX, g_crossY);
                 }
                 // Linke Maustaste feuert wie zu Fuß (Fahrzeugwaffe, Drive-by)
                 in.fire |= Key(VK_LBUTTON);
@@ -753,7 +794,11 @@ namespace controls
                 // Im Fahrzeug: analog lenken (das Spiel kennt intern -7..7) und dosiert Gas geben
                 in.fire |= (g.wButtons & XINPUT_GAMEPAD_B) != 0; // Hupe
                 if (rx != 0 || ry != 0)
+                {
                     StickCamera(rx, ry, g_cfg.cameraRangeVehicle); // umschauen
+                    if (g_cfg.tankTurret && gta1::PlayerInTank())
+                        AimTurretStick(rx, ry);
+                }
                 const int steer = lx != 0 ? (int)std::lround(lx * 7) : padX * 7;
                 const int throttle = rt > 0 || lt > 0 ? (int)std::lround(rt * 3) - (int)std::lround(lt * 3) : -padY * 3;
                 if (steer != 0 || throttle != 0)
@@ -839,6 +884,7 @@ namespace controls
         {
             g_camTargetX = g_camTargetY = 0;
             g_lookCursor = false;
+            g_turretAngle = -1;
             GatherKeyboardMouse(in, onFoot);
             if (havePad)
                 GatherPad(in, pad, onFoot);
@@ -850,12 +896,17 @@ namespace controls
                 g_lookCursor = false;
             }
             camera::SetTarget(g_camTargetX, g_camTargetY);
+            // Mit gehaltener Hupentaste lenkt man im Spiel den Turm statt des Panzers: dann nicht dagegen arbeiten.
+            // Nur im Einzelspieler, sonst stünde der Turm bei jedem Mitspieler anders.
+            const bool byKeys = (kb.horn || in.horn) && (kb.steer || in.steer);
+            gta1::AimTurret(focus && !byKeys && gta1::IsSinglePlayer() ? g_turretAngle : -1);
         }
         else
         {
             // Im Pausemenü bleibt die Kamera stehen, nach dem Level beginnt sie wieder mittig
             g_crosshair = false;
             g_lookCursor = false;
+            gta1::AimTurret(-1);
             if (!gta1::InGame())
                 camera::Reset();
         }

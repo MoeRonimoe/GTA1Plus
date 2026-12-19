@@ -109,6 +109,19 @@ namespace gta1
         int       CarSize = 0x24, DriveByCar = -1;
         uintptr_t ArrowMainOn = 0, ArrowMain = 0;    // Missionspfeil (ARROW/ARROWCAR/ARROWPED)
         uintptr_t ArrowRedOn = 0, ArrowRed = 0;      // roter Pfeil (RED_ARROW)
+        // Das HUD zeichnet die Pfeile einzeln über SpriteDraw(Sprite*): Missionspfeil, roter Pfeil und der Pfeil auf
+        // der eigenen Figur, wenn über ihr eine Brücke oder ein Dach liegt. ArrowSprites = deren Sprites
+        uintptr_t ArrowDraw = 0, ArrowDrawCalls[3] = {}, ArrowSprites[3] = {};
+        // Fahndung je Spieler: int16 Punkte, int32 Stufe 0..4. Die Stufe folgt aus den Punkten; die Grenzen dafür
+        // hängen von der Stadt ab: WantedCheck[k](Figur, Verfolgung) setzt sie neu und beendet bei 0 die Verfolgung.
+        // k = 0 in den Abschnitten 1 und 2 der mission.ini, 1 in 102 und 103, sonst 2 (LevelNumber = Abschnitt).
+        // Chases: 4 Sätze zu 44 Byte, Figur bei +8. ChaseUnits: 4 Trupps zu 58 Byte (+2 aktiv, +0x0A Verfolgung,
+        // +0x0C Nummern der KI-Fahrer, +0x37 deren Zahl); KiGet(Nummer) = Datensatz, bei KiCar dessen Fahrzeug
+        uintptr_t WantedPoints = 0, WantedLevel = 0, WantedCheck[3] = {}, LevelNumber = 0, Chases = 0, ChaseUnits = 0, KiGet = 0;
+        int       KiCar = 0x3A;
+        // Panzer: int16 Winkel des Turms gegenüber dem Wagen. Das Spiel dreht ihn nur beim Lenken mit gehaltener
+        // Hupentaste, um 0x20 je Takt, und setzt daraus das Turm-Objekt (1.0.0.1: 0x497474)
+        int       CarTurret = 0;
 
         uintptr_t RenderFrame = 0;    // zeichnet Welt und HUD
         uintptr_t RenderCall = 0;     // call RenderFrame in der Hauptschleife, nach der Simulation
@@ -338,6 +351,12 @@ namespace gta1
         a.DeadArrestedHealthCall = 0x487736; a.ObjectHealth = 0x474F20;   // DEAD_ARRESTED 0x487629
         a.VehicleFire = 0x465730; a.VehicleFireCall = 0x4654EC;
         a.ArrowMainOn = 0x677F0C; a.ArrowMain = 0x678418; a.ArrowRedOn = 0x678400; a.ArrowRed = 0x678DD8;
+        a.ArrowDraw = 0x435320; a.ArrowDrawCalls[0] = 0x46DD21; a.ArrowDrawCalls[1] = 0x46DD40; a.ArrowDrawCalls[2] = 0x46DD5F;
+        a.ArrowSprites[0] = 0x678448; a.ArrowSprites[1] = 0x678330; a.ArrowSprites[2] = 0x678398;   // gestellt in 0x4706AC
+        a.WantedPoints = 0x657712; a.WantedLevel = 0x657714; a.LevelNumber = 0x5FF7D0;              // 0x462280, 0x462360
+        a.WantedCheck[0] = 0x4237D0; a.WantedCheck[1] = 0x423900; a.WantedCheck[2] = 0x423A30;      // Verteiler 0x424483
+        a.Chases = 0x57F980; a.ChaseUnits = 0x4CD4D8; a.KiGet = 0x4121A0;                           // 0x40C740
+        a.CarTurret = 0xEB;
         a.RenderFrame = 0x42EFE0; a.RenderCall = 0x45D057;
         a.PedFire = 0x4470B0; a.PedFireCall = 0x451AA5;
         a.PedStruct = 0x600C48; a.PedAngle = 0x600CE1; a.PedRemap = 0x600CA0; a.PedDrawRemap = 0x600CDB;
@@ -454,6 +473,12 @@ namespace gta1
         a.DriveByFlag = 0x57003C; a.VehicleFire = 0x484580; a.VehicleFireCall = 0x484126;
         a.CarUpdate = 0x4022BB; a.CarUpdateCall = 0x412528;                            // wie 1.0.0.1: 0x4983C2
         a.ArrowMainOn = 0x847CF4; a.ArrowMain = 0x848200; a.ArrowRedOn = 0x8481E8; a.ArrowRed = 0x848BC0;
+        a.ArrowDraw = 0x40213F; a.ArrowDrawCalls[0] = 0x4AEADF; a.ArrowDrawCalls[1] = 0x4AEB1E; a.ArrowDrawCalls[2] = 0x4AEBBE;
+        a.ArrowSprites[0] = 0x848230; a.ArrowSprites[1] = 0x848118; a.ArrowSprites[2] = 0x848180;
+        a.WantedPoints = 0x80D072; a.WantedLevel = 0x80D074; a.LevelNumber = 0x75CAB0;
+        a.WantedCheck[0] = 0x41D600; a.WantedCheck[1] = 0x41D760; a.WantedCheck[2] = 0x41D8C0;      // Verteiler 0x41E144
+        a.Chases = 0x5600C0; a.ChaseUnits = 0x55E9D0; a.KiGet = 0x40196A;                           // 0x4153F0
+        a.CarTurret = 0xEB;                                                                         // 0x4114C6
         // Hauptschleife 0x41F390: Eingabe (0x444AC0) und Zeichnen (0x442480) laufen über Thunks
         a.ReadInput = 0x401C12; a.ReadInputCall = 0x41F3A1;
         a.RenderFrame = 0x401B90; a.RenderCall = 0x41F425;
@@ -539,6 +564,12 @@ namespace gta1
         a.TargetReached = 0x80EB31;                                                    // SCORE_CHECK -> 0x483EF0
         a.DeadArrestedHealthCall = 0x461A79; a.ObjectHealth = 0x403021;                // DEAD_ARRESTED 0x461A41
         a.ArrowMainOn = 0x849904; a.ArrowMain = 0x849E10; a.ArrowRedOn = 0x849DF8; a.ArrowRed = 0x84A7D8;
+        a.ArrowDraw = 0x402185; a.ArrowDrawCalls[0] = 0x4AF66F; a.ArrowDrawCalls[1] = 0x4AF6AE; a.ArrowDrawCalls[2] = 0x4AF74E;
+        a.ArrowSprites[0] = 0x849E40; a.ArrowSprites[1] = 0x849D28; a.ArrowSprites[2] = 0x849D90;
+        a.WantedPoints = 0x80EC7A; a.WantedLevel = 0x80EC7C; a.LevelNumber = 0x75E6B8;
+        a.WantedCheck[0] = 0x41D890; a.WantedCheck[1] = 0x41D9F0; a.WantedCheck[2] = 0x41DB50;
+        a.Chases = 0x561CC8; a.ChaseUnits = 0x5605D8; a.KiGet = 0x40196A;                           // 0x4156AC
+        a.CarTurret = 0xEF;                                                                         // 0x411706
         a.ReadInput = 0x401C17; a.ReadInputCall = 0x41F631;
         a.RenderFrame = 0x401B95; a.RenderCall = 0x41F6B5;
         a.InSteer = 0x574B58; a.InGas = 0x5749D4; a.InBrake = 0x574AF0; a.InJump = 0x5749D8;
@@ -640,6 +671,12 @@ namespace gta1
         a.DriveByInline = 0x46400F;                                                    // Eingabe 0x463EC5
         a.DeadArrestedHealthCall = 0x44A74E; a.ObjectHealth = 0x43E870;                // DEAD_ARRESTED 0x44A710
         a.ArrowMainOn = 0x784234; a.ArrowMain = 0x784744; a.ArrowRedOn = 0x78472C; a.ArrowRed = 0x785108;
+        a.ArrowDraw = 0x47BC00; a.ArrowDrawCalls[0] = 0x48363B; a.ArrowDrawCalls[1] = 0x483658; a.ArrowDrawCalls[2] = 0x483676;
+        a.ArrowSprites[0] = 0x784770; a.ArrowSprites[1] = 0x784658; a.ArrowSprites[2] = 0x7846C0;
+        a.WantedPoints = 0x74F298; a.WantedLevel = 0x74F29C; a.LevelNumber = 0x6B3E28;
+        a.WantedCheck[0] = 0x4133C0; a.WantedCheck[1] = 0x4134D0; a.WantedCheck[2] = 0x4135E0;      // Verteiler 0x413F3B
+        a.Chases = 0x502DD8; a.ChaseUnits = 0x501AC0; a.KiGet = 0x41AD60; a.KiCar = 0x40;           // 0x40D800
+        a.CarTurret = 0xF0;                                                                         // 0x40A418
         a.RenderFrame = 0x430D40; a.RenderCall = 0x41499E;   // Hauptschleife 0x4148xx
         a.PedFire = 0x4532F0; a.PedFireCall = 0x45D040;
         // Figuren: 620 Stück zu 256 Byte (Position über 0x45FB00)
@@ -1582,6 +1619,40 @@ namespace gta1
         x = p->x / 4194304.0f;
         y = p->y / 4194304.0f;
         return x >= 0 && x < 256 && y >= 0 && y < 256;
+    }
+
+    // ---- Pfeile des Spiels ausblenden ----
+    static bool s_arrowShown[3] = { true, true, true };
+
+    static void __cdecl ArrowDrawHook(uintptr_t sprite)
+    {
+        for (int i = 0; i < 3; ++i)
+            if (sprite == A.ArrowSprites[i] && !s_arrowShown[i])
+                return;
+        reinterpret_cast<void(__cdecl*)(uintptr_t)>(A.ArrowDraw)(sprite);
+    }
+
+    bool SetArrowsShown(bool mission, bool red, bool cover)
+    {
+        static bool s_hooked = false, s_failed = false;
+        if (!s_supported || !A.ArrowDraw || s_failed)
+            return false;
+        if (!s_hooked && !(mission && red && cover))
+        {
+            for (const uintptr_t call : A.ArrowDrawCalls)
+                if (!Redirect(call, 0xE8, A.ArrowDraw, reinterpret_cast<void*>(&ArrowDrawHook)))
+                    s_failed = true;
+            if (s_failed)
+            {
+                LOG("Pfeile ausblenden: Spielcode passt nicht");
+                return false;
+            }
+            s_hooked = true;
+        }
+        s_arrowShown[0] = mission;
+        s_arrowShown[1] = red;
+        s_arrowShown[2] = cover;
+        return true;
     }
 
     KeyboardInput GetKeyboardInput()
@@ -3184,6 +3255,7 @@ namespace gta1
     }
 
     static void DriveByCarTick(const uint8_t* car);
+    static void TurretTick(uint8_t* car);
 
     namespace
     {
@@ -3191,12 +3263,13 @@ namespace gta1
         {
             if (s_modCar >= 0 && car == CarBase(s_modCar))
                 return;   // bewegt der Mod
+            TurretTick(car);
             reinterpret_cast<void(__cdecl*)(uint8_t*)>(A.CarUpdate)(car);
             DriveByCarTick(car);
         }
     }
 
-    // Einmal je Fahrzeug und Spieltakt (Hubschrauber und Drive-by)
+    // Einmal je Fahrzeug und Spieltakt (Hubschrauber, Drive-by und Panzerturm)
     static bool HookCarUpdate()
     {
         static bool s_hooked = false;
@@ -3507,6 +3580,116 @@ namespace gta1
         if (!s_supported || !Redirect(A.DeadArrestedHealthCall, 0xE8, A.ObjectHealth, reinterpret_cast<void*>(&DeadArrestedHealthHook)))
             return false;
         return true;
+    }
+
+    // ---- Fahndung ----
+    // Verfolgung der eigenen Figur (0..3) bzw. -1, solange die Polizei noch nicht reagiert hat
+    static int OwnChase(int player)
+    {
+        const int16_t ped = *reinterpret_cast<const int16_t*>(A.PlayerPedId + player * L.PlayerStride);
+        for (int i = 0; i < 4; ++i)
+            if (*reinterpret_cast<const int16_t*>(A.Chases + i * 44 + 8) == ped)
+                return i;
+        return -1;
+    }
+
+    bool WantedAvailable() { return s_supported && A.WantedCheck[0] && A.PlayerPedId && A.Chases && A.ChaseUnits; }
+
+    bool GetWanted(int& level, int& points)
+    {
+        const int idx = LocalPlayerIndex();
+        if (idx < 0 || !WantedAvailable() || !InGame())
+            return false;
+        level = *reinterpret_cast<const int32_t*>(A.WantedLevel + idx * L.PlayerStride);
+        points = *reinterpret_cast<const int16_t*>(A.WantedPoints + idx * L.PlayerStride);
+        return true;
+    }
+
+    bool ChasedWithin(float blocks)
+    {
+        const int idx = LocalPlayerIndex();
+        int type = -1;
+        if (idx < 0 || !WantedAvailable() || !InGame())
+            return false;
+        const GtaPos* own = ControlledPos(idx, type);
+        const int chase = OwnChase(idx);
+        if (!own || chase < 0)
+            return false;
+        for (int u = 0; u < 4; ++u)
+        {
+            const uint8_t* unit = reinterpret_cast<const uint8_t*>(A.ChaseUnits + u * 58);
+            if (*reinterpret_cast<const int16_t*>(unit + 2) <= 0 || *reinterpret_cast<const int16_t*>(unit + 0x0A) != chase)
+                continue;
+            const int count = std::min<int>(static_cast<int8_t>(unit[0x37]), (0x34 - 0x0C) / 2);
+            for (int i = 0; i < count; ++i)
+            {
+                const int16_t id = *reinterpret_cast<const int16_t*>(unit + 0x0C + i * 2);
+                if (id < 0 || id > 0x80)
+                    continue;
+                const uint8_t* ki = reinterpret_cast<const uint8_t*(__cdecl*)(int)>(A.KiGet)(id);
+                const uintptr_t car = ki ? *reinterpret_cast<const uintptr_t*>(ki + A.KiCar) : 0;
+                if (car < A.Cars || car >= A.Cars + 400 * A.CarStride || (car - A.Cars) % A.CarStride)
+                    continue;
+                const GtaPos& p = *reinterpret_cast<const GtaPos*>(car + A.CarPos);
+                const float dx = (p.x - own->x) / 4194304.0f, dy = (p.y - own->y) / 4194304.0f;
+                if (dx * dx + dy * dy <= blocks * blocks)
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    bool LowerWanted()
+    {
+        // Punkte, ab denen die Stufen 1 bis 4 gelten, je WantedCheck
+        static const int16_t kFrom[3][4] = { { 151, 251, 351, 501 }, { 101, 201, 251, 376 }, { 101, 176, 251, 351 } };
+        int level = 0, points = 0;
+        if (!GetWanted(level, points) || level < 1 || level > 4)
+            return false;
+        const int idx = LocalPlayerIndex(), number = *reinterpret_cast<const int32_t*>(A.LevelNumber);
+        const int city = number == 1 || number == 2 ? 0 : number == 102 || number == 103 ? 1 : 2;
+        const int target = level - 1, chase = OwnChase(idx);
+        *reinterpret_cast<int16_t*>(A.WantedPoints + idx * L.PlayerStride) = target > 0 ? kFrom[city][target - 1] : 0;
+        if (chase >= 0)
+            reinterpret_cast<void(__cdecl*)(int, int)>(A.WantedCheck[city])(
+                *reinterpret_cast<const int16_t*>(A.PlayerPedId + idx * L.PlayerStride), chase);
+        else
+            *reinterpret_cast<int32_t*>(A.WantedLevel + idx * L.PlayerStride) = target;
+        LOG("Fahndung: Stufe %d -> %d (Abschnitt %d, Verfolgung %d, Punkte %d -> %d)", level,
+            *reinterpret_cast<const int32_t*>(A.WantedLevel + idx * L.PlayerStride), number, chase, points,
+            *reinterpret_cast<const int16_t*>(A.WantedPoints + idx * L.PlayerStride));
+        return true;
+    }
+
+    // ---- Panzerturm ----
+    static constexpr int kTankModel = 37;
+    static int s_turretAim = -1;
+
+    bool TurretAvailable() { return s_supported && A.CarTurret && A.Cars && A.CarUpdate && A.CarUpdateCall; }
+
+    bool PlayerInTank()
+    {
+        int car = -1, model = -1;
+        return TurretAvailable() && PlayerCar(car, model) && model == kTankModel;
+    }
+
+    void AimTurret(int angle)
+    {
+        s_turretAim = angle >= 0 && TurretAvailable() && HookCarUpdate() ? angle & 1023 : -1;
+    }
+
+    // Vor der Fahrphysik des eigenen Panzers: Turm ein Stück zum Ziel drehen, so schnell wie das Spiel selbst
+    static void TurretTick(uint8_t* car)
+    {
+        if (s_turretAim < 0)
+            return;
+        int own = -1, model = -1;
+        if (!PlayerCar(own, model) || model != kTankModel || car != CarBase(own))
+            return;
+        int16_t& turret = *reinterpret_cast<int16_t*>(car + A.CarTurret);
+        const int want = s_turretAim - *reinterpret_cast<const int16_t*>(car + A.CarAngle);
+        const int turn = ((want - turret + 512) & 1023) - 512;
+        turret = static_cast<int16_t>((turret + std::clamp(turn, -0x20, 0x20)) & 1023);
     }
 
     // ---- Drive-by ----

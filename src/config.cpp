@@ -8,7 +8,7 @@
 
 Config g_cfg;
 
-static const int kConfigVersion = 33;
+static const int kConfigVersion = 34;
 
 static const char kDefaultIni[] =
     "; GTA1Plus - Settings\r\n"
@@ -16,7 +16,7 @@ static const char kDefaultIni[] =
     "\r\n"
     "[Info]\r\n"
     "; Managed by the mod, please do not change\r\n"
-    "Version=33\r\n"
+    "Version=34\r\n"
     "\r\n"
     "[Language]\r\n"
     "; Text language: auto = same as the game setting, otherwise de, en, fr, it\r\n"
@@ -40,6 +40,12 @@ static const char kDefaultIni[] =
     "GPS=1\r\n"
     "; GPS: blue arrow at the top of the screen, points to the next turn\r\n"
     "GPSArrow=1\r\n"
+    "; The game's own arrows, each 1 = shown, 0 = hidden. Map, minimap and GPS keep showing the mission targets.\r\n"
+    "; MissionArrow: the yellow arrow to the mission target. RedArrow: the red arrow some missions use for a\r\n"
+    "; target. CoverArrow: the arrow on your character or vehicle below bridges and roofs\r\n"
+    "MissionArrow=1\r\n"
+    "RedArrow=1\r\n"
+    "CoverArrow=1\r\n"
     "; Place your own waypoints on the map\r\n"
     "Waypoints=1\r\n"
     "; On foot: move in screen directions with WASD, aim with the mouse (left click fires, right click aims)\r\n"
@@ -56,6 +62,10 @@ static const char kDefaultIni[] =
     "ShowCrosshair=1\r\n"
     "; With TwinStick=1, also drive vehicles with WASD (the arrow keys still work)\r\n"
     "WASDDriving=1\r\n"
+    "; The gun turret of the tank turns to the crosshair (needs TwinStick=1) or where the right stick points.\r\n"
+    "; 0 = as in the original game: only by steering with the horn key held down (also works with 1).\r\n"
+    "; In GTA1 the gun itself only fires during a kill frenzy, as in the original game\r\n"
+    "TankTurret=0\r\n"
     "; Controller: Xbox (XInput) plus PS4/PS5 and other DirectInput pads.\r\n"
     "; Left stick walk/steer, right stick aim or look around in a vehicle, R2/RT fire or accelerate,\r\n"
     "; L2/LT brake, Triangle/Y enter/exit vehicle, Cross/A handbrake/jump, Square/X jump (horn in a vehicle),\r\n"
@@ -106,6 +116,12 @@ static const char kDefaultIni[] =
     "; the window. 1 = on, 0 = as in the original game (London 1969 hides it behind the player name DRIVEBY, in\r\n"
     "; London 1961 it is always on, but both hit your own motorcycle with their shots)\r\n"
     "DriveBy=0\r\n"
+    "; The wanted level wears off by itself when you stay out of trouble, as in GTA2: 0 = off (as in the original\r\n"
+    "; game), 1 = only level 1 (one police head), 2 = all levels, one after the other\r\n"
+    "WantedDecay=0\r\n"
+    "; Seconds without a new crime until it drops by one level (5 to 600). The time stands still while a police car\r\n"
+    "; that chases you is within about six blocks, so shake them off first\r\n"
+    "WantedDecaySeconds=30\r\n"
     "; Extra seconds for every mission countdown (time to reach a place, to steal a car, kill frenzies ...),\r\n"
     "; to make hard levels such as London 1961 easier. 0 = as in the game, up to 300\r\n"
     "ExtraMissionTime=0\r\n"
@@ -268,12 +284,16 @@ namespace
         { L"Features", L"Hint",           Kind::Bool, &g_cfg.hint,           L"Overlay", L"ShowHint" },
         { L"Features", L"GPS",            Kind::Bool, &g_cfg.gps,            nullptr, nullptr },
         { L"Features", L"GPSArrow",       Kind::Bool, &g_cfg.gpsArrow,       nullptr, nullptr },
+        { L"Features", L"MissionArrow",   Kind::Bool, &g_cfg.missionArrow,   nullptr, nullptr },
+        { L"Features", L"RedArrow",       Kind::Bool, &g_cfg.redArrow,       nullptr, nullptr },
+        { L"Features", L"CoverArrow",     Kind::Bool, &g_cfg.coverArrow,     nullptr, nullptr },
         { L"Features", L"Waypoints",      Kind::Bool, &g_cfg.waypoints,      nullptr, nullptr },
         { L"Features", L"TwinStick",      Kind::Bool, &g_cfg.twinStick,      nullptr, nullptr },
         { L"Features", L"AlwaysAim",      Kind::Bool, &g_cfg.alwaysAim,      nullptr, nullptr },
         { L"Features", L"WalkToCrosshair", Kind::Bool, &g_cfg.walkToCrosshair, nullptr, nullptr },
         { L"Features", L"ShowCrosshair",  Kind::Bool, &g_cfg.showCrosshair,  nullptr, nullptr },
         { L"Features", L"WASDDriving",    Kind::Bool, &g_cfg.wasdDriving,    nullptr, nullptr },
+        { L"Features", L"TankTurret",     Kind::Bool, &g_cfg.tankTurret,     nullptr, nullptr },
         { L"Features", L"Controller",     Kind::Bool, &g_cfg.controller,     nullptr, nullptr },
         { L"Features", L"Vibration",      Kind::Int,  &g_cfg.vibration,      nullptr, nullptr },
         { L"Features", L"PortraitColors", Kind::Bool, &g_cfg.portraitColors, nullptr, nullptr },
@@ -287,6 +307,8 @@ namespace
         { L"Gameplay", L"Firebomb",       Kind::Bool, &g_cfg.firebomb,       nullptr, nullptr },
         { L"Gameplay", L"Helicopter",     Kind::Bool, &g_cfg.helicopter,     nullptr, nullptr },
         { L"Gameplay", L"DriveBy",        Kind::Bool, &g_cfg.driveBy,        nullptr, nullptr },
+        { L"Gameplay", L"WantedDecay",    Kind::Int,  &g_cfg.wantedDecay,    nullptr, nullptr },
+        { L"Gameplay", L"WantedDecaySeconds", Kind::Int, &g_cfg.wantedDecaySeconds, nullptr, nullptr },
         { L"Gameplay", L"ExtraMissionTime", Kind::Int, &g_cfg.extraMissionTime, nullptr, nullptr },
         { L"Gameplay", L"QuickRetry",     Kind::Bool, &g_cfg.quickRetry,     nullptr, nullptr },
         { L"Gameplay", L"AllCharacters",  Kind::Bool, &g_cfg.allCharacters,  nullptr, nullptr },
@@ -446,6 +468,8 @@ void LoadConfig(const wchar_t* ini)
     g_cfg.steerAssist = std::clamp(g_cfg.steerAssist, 0, 3);
     g_cfg.extraMissionTime = std::clamp(g_cfg.extraMissionTime, 0, 300);
     g_cfg.missions = std::clamp(g_cfg.missions, 0, 2);
+    g_cfg.wantedDecay = std::clamp(g_cfg.wantedDecay, 0, 2);
+    g_cfg.wantedDecaySeconds = std::clamp(g_cfg.wantedDecaySeconds, 5, 600);
 
     // Neue oder veraltete INI: kommentierte Vorlage schreiben und die aktuellen Werte übernehmen
     if (!exists || version < kConfigVersion)

@@ -28,6 +28,7 @@ namespace text
             L"OptDriveBy",
             L"OptLowColor", L"LowColorOn", L"LowColorCoarse", L"LowColorVeryCoarse", L"LowColorNextLevel", L"OptSmooth",
             L"OptShowCrosshair",
+            L"OptMissionArrow", L"OptRedArrow", L"OptCoverArrow", L"OptTankTurret", L"OptWantedDecay", L"WantedOne", L"WantedAll",
         };
 
         struct LangTable
@@ -157,6 +158,13 @@ namespace text
                 L"256 Farben (DOS-Fassung)", L"an", L"grobe Pixel", L"sehr grobe Pixel",
                 L"Die Grafik der Stadt wechselt beim nächsten Levelstart oder Laden", L"Weiche Texturen (wie in GTA 2)",
                 L"Fadenkreuz anzeigen",
+                L"Gelber Pfeil (Missionsziel)",
+                L"Roter Pfeil (Missionsziel)",
+                L"Pfeil auf der Figur unter Brücken",
+                L"Panzerturm folgt dem Fadenkreuz",
+                L"Fahndung baut sich ab",
+                L"Nur Stufe 1",
+                L"Alle Stufen",
             } },
             { L"en", {
                 L"PAUSED", L"Resume", L"Map & waypoints", L"Map", L"Quit level",
@@ -278,6 +286,13 @@ namespace text
                 L"256 colours (DOS version)", L"on", L"coarse pixels", L"very coarse pixels",
                 L"The city graphics change with the next level start or loaded save", L"Smooth textures (as in GTA 2)",
                 L"Show crosshair",
+                L"Yellow arrow (mission target)",
+                L"Red arrow (mission target)",
+                L"Arrow on the character under bridges",
+                L"Tank turret follows the crosshair",
+                L"Wanted level wears off",
+                L"Level 1 only",
+                L"All levels",
             } },
             { L"fr", {
                 L"PAUSE", L"Reprendre", L"Carte et repères", L"Carte", L"Quitter le niveau",
@@ -399,6 +414,13 @@ namespace text
                 L"256 couleurs (version DOS)", L"activé", L"gros pixels", L"très gros pixels",
                 L"Les graphismes de la ville changent au prochain niveau ou chargement", L"Textures lissées (comme dans GTA 2)",
                 L"Afficher le viseur",
+                L"Flèche jaune (objectif)",
+                L"Flèche rouge (objectif)",
+                L"Flèche sur le personnage sous les ponts",
+                L"La tourelle du char suit le viseur",
+                L"L'indice de recherche baisse",
+                L"Niveau 1 seulement",
+                L"Tous les niveaux",
             } },
             { L"it", {
                 L"PAUSA", L"Riprendi", L"Mappa e segnaposti", L"Mappa", L"Esci dal livello",
@@ -520,6 +542,13 @@ namespace text
                 L"256 colori (versione DOS)", L"attivo", L"pixel grandi", L"pixel molto grandi",
                 L"La grafica della città cambia al prossimo livello o caricamento", L"Texture morbide (come in GTA 2)",
                 L"Mostra il mirino",
+                L"Freccia gialla (obiettivo)",
+                L"Freccia rossa (obiettivo)",
+                L"Freccia sul personaggio sotto i ponti",
+                L"La torretta del carro segue il mirino",
+                L"Il livello di ricercato cala",
+                L"Solo livello 1",
+                L"Tutti i livelli",
             } },
         };
         constexpr int kBuiltinCount = sizeof(kBuiltin) / sizeof(kBuiltin[0]);

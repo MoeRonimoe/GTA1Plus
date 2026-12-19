@@ -64,6 +64,25 @@ weapon, phone messages), which get tiny at high resolutions. All three can
 be changed in GTA1Plus.ini under [Display] (FrameBuffer, ScaleMenu,
 HudScale); the HUD size is also in the pause menu under "GTA1Plus options".
 
+LINUX / STEAM DECK (WINE, PROTON): the Windows versions of the game run in
+Wine, and the mod with them. Two things are different from Windows:
+  - Wine ignores DLLs next to the game unless told otherwise, so the game
+    starts without the mod. In Steam, add this line under Properties ->
+    General -> Launch Options:
+
+      WINEDLLOVERRIDES="dsound,ddraw,winmm=n,b" %command%
+
+    In other launchers set the environment variable WINEDLLOVERRIDES to
+    dsound,ddraw,winmm=n,b. If scripts/GTA1Plus.log appears after a start,
+    the mod is loaded.
+  - "Error 257.426 Please run 'Settings' first (error: open registry key)"
+    comes from the game itself: its settings do not exist yet in this Wine
+    prefix. Run Settings.exe from the game folder once and close it with OK.
+    It has to be the same prefix as the game. Steam gives every non-Steam
+    shortcut a prefix of its own, so do not add Settings.exe as a second
+    shortcut: change the target of the game's shortcut to Settings.exe,
+    start it once, press OK and change the target back.
+
 UNINSTALL: delete dsound.dll and the GTA1Plus files in the scripts folder.
 Your saves are in scripts\GTA1Plus_saves.
 
@@ -94,6 +113,10 @@ GPS AND MINIMAP
   - A route along the roads to your waypoint or the current mission target,
     on the map and on the minimap.
   - A blue arrow at the top of the screen points to the next turn.
+  - The game's own arrows can be hidden, each kind on its own: the yellow
+    arrow to the mission target, the red arrow some missions use and the
+    arrow on your character below bridges and roofs (GTA1Plus options,
+    Display). Map, minimap and GPS keep showing the mission target.
   - Round minimap (key N), in a screen corner of your choice; size and
     zoom in the pause menu. It moves aside for the game's own display in
     its corner (weapon and armour at the top, mission messages at the
@@ -135,6 +158,11 @@ CONTROLS
     nearby, with adjustable strength (Xbox pads, PS4 pads over USB or
     Bluetooth).
   - Weapon switching with Q/E or the mouse wheel.
+  - Tank turret follows the mouse (optional, off by default): in a tank the
+    turret turns towards the crosshair, or where the right stick points.
+    The original way still works: steer with the horn key (Tab) held down.
+    In GTA1 the gun itself only fires during a kill frenzy, as in the
+    original game; in London it always fires.
 
 CAMERA
   - Look ahead with the mouse (towards the screen edge) or the right stick.
@@ -167,6 +195,11 @@ GAMEPLAY
     key in a car or on a motorcycle shoots your weapon diagonally forward -
     hold it to keep firing. In London it replaces the game's own drive-by,
     whose shots hit your own vehicle.
+  - Wanted level wears off (optional, off by default): as in GTA2, it drops
+    by one level after 30 seconds without a new crime. The time stands still
+    while a police car that is after you is within about six blocks. Only
+    the first level or all of them; seconds in GTA1Plus.ini
+    ([Gameplay] WantedDecaySeconds).
   - Damage instead of instant death: a pistol or machine gun bullet costs
     your character part of the health (35 % and 20 %) instead of killing at
     once, and punches now hurt (10 %, for you and for others). Other

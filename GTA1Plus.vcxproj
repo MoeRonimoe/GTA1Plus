@@ -101,6 +101,7 @@
     <ClInclude Include="src\lowcolor.h" />
     <ClInclude Include="src\filter.h" />
     <ClInclude Include="src\missiontimers.h" />
+    <ClInclude Include="src\wanted.h" />
     <ClInclude Include="src\pois.h" />
     <ClInclude Include="src\rumble.h" />
     <ClInclude Include="src\hudscale.h" />
@@ -133,6 +134,7 @@
     <ClCompile Include="src\lowcolor.cpp" />
     <ClCompile Include="src\filter.cpp" />
     <ClCompile Include="src\missiontimers.cpp" />
+    <ClCompile Include="src\wanted.cpp" />
     <ClCompile Include="src\pois.cpp" />
     <ClCompile Include="src\rumble.cpp" />
     <ClCompile Include="src\hudscale.cpp" />
